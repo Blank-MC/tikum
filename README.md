@@ -1,0 +1,505 @@
+# Tikum — Titik Kumpul Adil
+
+Aplikasi mobile untuk mencari **titik kumpul yang adil** berdasarkan waktu tempuh
+semua peserta, bukan sekadar titik tengah di peta. Peserta bergabung lewat kode
+room 6 karakter, membagikan lokasi (GPS atau pin manual), lalu host menghitung
+venue terbaik. Semua orang melihat hasilnya secara live, memberi suara, dan host
+mengunci lokasi final.
+
+Dibangun dengan **Expo + React Native + TypeScript + Supabase**, tanpa satu pun
+Google Maps API berbayar. Peta memakai tile OpenStreetMap, pencarian venue memakai
+Overpass API, dan waktu tempuh memakai OSRM Table API.
+
+---
+
+## Fitur
+
+- **Room real-time** — peserta, lokasi, venue, dan suara tersinkron lewat Supabase
+  Realtime. Tanpa refresh manual.
+- **Fair-Time Midpoint** — skor keadilan dihitung dari rata-rata dan standar
+  deviasi waktu tempuh, bukan jarak garis lurus.
+- **Multi-mode perjalanan** — mobil, sepeda, atau jalan kaki.
+- **Peta OpenStreetMap** — `react-native-maps` + `UrlTile`, lengkap dengan atribusi.
+- **Lokasi fleksibel** — GPS foreground atau pin manual yang digeser di peta.
+- **Voting live** — satu suara per peserta, bisa diganti sebelum host mengunci.
+- **Lokasi final** — tombol deep link ke Google Maps dan Waze, plus tombol bagikan.
+- **Privasi 24 jam** — room, pin, dan suara otomatis kedaluwarsa.
+- **Tanpa login** — Supabase Anonymous Auth; identitas cukup nama tampilan.
+- **Server-authoritative** — pembuatan room, join, dan publish venue lewat RPC
+  `SECURITY DEFINER`, sehingga client tidak bisa menulis data sensitif langsung.
+
+---
+
+## Cara Kerja Fair-Time Midpoint
+
+Implementasi ada di `src/services/midpointService.ts`.
+
+1. **Centroid** — hitung rata-rata koordinat semua peserta yang sudah siap.
+2. **Discovery** — cari venue bernama dalam radius **2.500 m** dari centroid lewat
+   Overpass API. Kategori bisa cafe, restaurant, mall, park, atau semua. Hasil
+   di-dedupe berdasarkan nama + jarak, lalu diambil **8 venue terdekat**.
+3. **Routing** — satu request **OSRM Table API** untuk menghitung seluruh matriks
+   `peserta × venue` (durasi + jarak) sekaligus.
+4. **Scoring** — setiap venue dinilai dengan:
+
+   ```text
+   fairness_score = max(0, round(100 - std_dev × 2.5 - mean × 0.4))
+   ```
+
+   `mean` adalah rata-rata waktu tempuh (menit), `std_dev` adalah sebaran waktu
+   tempuh. Skor tinggi berarti semua orang sampai dalam waktu yang mirip dan
+   tidak ada yang dirugikan. Lima venue terbaik disimpan ke database.
+
+Jika OSRM tidak bisa dihubungi, layanan otomatis memakai **Haversine fallback**
+dengan faktor belokan dan kecepatan kota per mode perjalanan. Hasil tetap bisa
+dipakai, dan UI menandai sumber routing-nya.
+
+**Endpoint key-free yang dipakai:**
+
+| Kebutuhan | Endpoint |
+| --- | --- |
+| Tile peta | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
+| Cari venue | Overpass API (3 mirror dengan retry) |
+| Mobil | `https://router.project-osrm.org` |
+| Sepeda | `https://routing.openstreetmap.de/routed-bike` |
+| Jalan kaki | `https://routing.openstreetmap.de/routed-foot` |
+| Navigasi | Deep link Google Maps & Waze |
+
+> Layanan publik ini punya fair-use policy. Untuk trafik produksi besar, pasang
+> instance OSRM/Overpass sendiri atau gunakan penyedia berbayar. Tile OSM wajib
+> menampilkan atribusi `© OpenStreetMap contributors` (sudah ada di peta).
+
+---
+
+## Stack
+
+- Expo SDK 58, React Native 0.88, React 19, Expo Router 58
+- TypeScript 6 (strict)
+- NativeWind 4 + Tailwind CSS 3
+- `react-native-maps` + OSM `UrlTile`
+- Supabase Postgres, Realtime, Anonymous Auth
+- TanStack Query v5 + Zustand (dengan AsyncStorage)
+- `expo-location`, `expo-clipboard`, `expo-haptics`, `expo-linking`
+
+---
+
+## Struktur Proyek
+
+```text
+Tikum/
+├─ app/
+│  ├─ _layout.tsx           # auth gate, provider, setup screen
+│  ├─ index.tsx             # home: buat / gabung room
+│  └─ room/[code].tsx       # lobby → voting → final (satu layar)
+├─ src/
+│  ├─ components/
+│  │  ├─ OsmMapView.tsx     # peta OSM + marker + picker
+│  │  └─ ui/                # Button, Card, TextField, Badge, dll.
+│  ├─ features/room/        # LobbyStage, VotingStage, FinalStage, header
+│  ├─ hooks/                # data, realtime, mutation, membership
+│  ├─ lib/                  # supabase, auth, query client & keys
+│  ├─ services/
+│  │  ├─ midpointService.ts # algoritma inti + deep link
+│  │  └─ roomService.ts     # RPC & query room
+│  ├─ store/sessionStore.ts # nama & warna avatar (persisted)
+│  ├─ types/database.ts     # tipe Database + row types
+│  └─ utils/                # geo, waktu, warna, voting, error
+├─ supabase/schema.sql      # tabel, index, trigger, RLS, RPC, Realtime
+├─ .env.example
+├─ app.json
+├─ eas.json
+└─ package.json
+```
+
+---
+
+## Prasyarat
+
+- Node.js **22.13+** dan npm (SDK 58 mensyaratkan Node 22.13 ke atas)
+- Akun [Supabase](https://supabase.com) (free tier cukup)
+- Aplikasi **Expo Go** di HP, atau emulator Android/iOS
+- (Opsional) Akun [Expo](https://expo.dev) + EAS CLI untuk build standalone
+
+---
+
+## 1. Setup Supabase
+
+### 1.1 Buat project
+
+1. Buka [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**.
+2. Simpan **Project URL** dan **anon public key** dari **Project Settings → API**.
+
+### 1.2 Aktifkan Anonymous Sign-Ins
+
+Buka **Authentication → Providers → Anonymous Sign-Ins** → aktifkan.
+
+Aplikasi memakai `supabase.auth.signInAnonymously()` agar pengguna bisa langsung
+masuk tanpa email. Sesi disimpan di AsyncStorage dan diperbarui otomatis.
+
+### 1.3 Jalankan schema
+
+1. Buka **SQL Editor** di dashboard Supabase.
+2. Salin seluruh isi `supabase/schema.sql`.
+3. Klik **Run**.
+
+Script ini bersifat idempotent untuk tabel/index/policy utama, membuat:
+
+- 4 tabel: `rooms`, `participants`, `venue_candidates`, `votes`
+- Index untuk lookup room, peserta, venue, dan suara
+- Trigger kapasitas 25 peserta, proteksi identitas peserta, guard update room,
+  konsistensi vote, dan `updated_at`
+- Fungsi helper RLS + RPC: `create_room`, `join_room`, `publish_midpoint`
+- Policy RLS member-only, grant tabel, dan publikasi Realtime
+
+### 1.4 (Opsional) Pembersihan otomatis
+
+Room kedaluwarsa setelah 24 jam dan tidak lagi bisa diakses. Untuk menghapus
+datanya dari database secara berkala:
+
+1. Aktifkan ekstensi **pg_cron** di **Database → Extensions**.
+2. Jalankan di SQL Editor:
+
+```sql
+select cron.schedule(
+  'tikum-cleanup-expired-rooms',
+  '17 * * * *',
+  $$select public.delete_expired_rooms();$$
+);
+```
+
+### 1.5 Verifikasi Realtime
+
+Buka **Database → Replication** dan pastikan keempat tabel ada di publication
+`supabase_realtime`. Schema sudah menambahkannya otomatis.
+
+---
+
+## 2. Environment
+
+Salin example lalu isi kredensial:
+
+```powershell
+# PowerShell (Windows)
+Copy-Item .env.example .env
+```
+
+```bash
+# macOS / Linux
+cp .env.example .env
+```
+
+Isi `.env`:
+
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+
+# Opsional: ganti tile provider OSM (harus mendukung {z}/{x}/{y})
+# EXPO_PUBLIC_OSM_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png
+```
+
+> Gunakan **anon/public key** saja. Jangan pernah menaruh `service_role` key di
+> aplikasi mobile.
+>
+> Jika `.env` belum diisi, aplikasi tidak crash. Ia menampilkan layar setup
+> berisi instruksi konfigurasi.
+
+---
+
+## 3. Install & Jalankan
+
+Pastikan Node.js 22.13+:
+
+```bash
+node -v
+npm install
+npx expo start -c
+```
+
+Scan QR code dengan **Expo Go** (Android/iOS), atau tekan `a` / `i` untuk
+emulator. Project ini memakai **SDK 58**, dan Expo Go versi terbaru di Play
+Store/App Store sudah mendukung SDK 58, jadi tidak perlu sideload APK Expo Go
+lagi.
+
+Jika HP dan laptop tidak menemukan satu sama lain, jalankan tunnel:
+
+```bash
+npx expo start --tunnel
+```
+
+Perintah lain:
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # expo lint
+npm run android     # expo start --android
+npm run ios         # expo start --ios
+```
+
+### Catatan penting: peta & Google Maps SDK
+
+- Di **Expo Go**, `react-native-maps` sudah disediakan oleh Expo sehingga peta
+  OSM langsung tampil tanpa key milikmu.
+- Untuk **build standalone Android**, `react-native-maps` tetap memerlukan
+  **Google Maps SDK for Android key** agar komponen peta bisa diinisialisasi,
+  meskipun tile yang dirender adalah tile OSM. Ini bukan Google Maps Directions
+  atau Places API, jadi tidak ada tagihan pemakaian per request. Tambahkan key
+  lewat `app.json`:
+
+  ```json
+  {
+    "expo": {
+      "android": {
+        "config": {
+          "googleMaps": {
+            "apiKey": "YOUR_ANDROID_MAPS_SDK_KEY"
+          }
+        }
+      }
+    }
+  }
+  ```
+
+- Alternatif tanpa key sama sekali: ganti `OsmMapView` dengan WebView yang
+  memuat Leaflet, atau gunakan library peta OSM native lain. Arsitektur layanan
+  (Overpass/OSRM) tidak berubah.
+- iOS memakai Apple Maps sebagai engine di balik `react-native-maps`; tile OSM
+  tetap di-overlay lewat `UrlTile`.
+
+---
+
+## 4. Build dengan EAS
+
+Install EAS CLI dan login:
+
+```bash
+npm install -g eas-cli
+eas login
+eas build:configure
+```
+
+Build preview APK (internal, bisa langsung di-install di HP):
+
+```bash
+eas build --platform android --profile preview
+```
+
+Build produksi Android (AAB untuk Play Store):
+
+```bash
+eas build --platform android --profile production
+```
+
+Build iOS:
+
+```bash
+eas build --platform ios --profile production
+```
+
+Profil build ada di `eas.json`:
+
+- `development` — development client
+- `preview` — APK internal
+- `production` — AAB rilis dengan auto-increment versi
+
+### Publish ke Google Play
+
+Sebelum upload, siapkan:
+
+1. **Ikon dan splash** — ganti placeholder Expo. Tambahkan `icon` dan
+   `android.adaptiveIcon.foregroundImage` di `app.json`.
+2. **Google Maps SDK key** — wajib untuk build standalone Android (lihat catatan
+   di atas). Batasi key ke package `com.tikum.app` + SHA-1 keystore EAS
+   (`eas credentials`).
+3. **Privacy policy** — wajib karena aplikasi mengumpulkan lokasi. Jelaskan
+   bahwa lokasi hanya dipakai untuk menghitung titik temu, terlihat oleh
+   peserta room, dan dihapus otomatis dalam 24 jam.
+4. **Akun Google Play Console** — biaya pendaftaran sekali $25.
+5. **Data safety form** — deklarasikan collection lokasi (approximate + precise),
+   data dihapus otomatis, dan tidak dibagikan ke pihak ketiga.
+
+Play Store mewajibkan **target Android 16 (API 36)** untuk app baru sejak
+31 Agustus 2026. SDK 58 sudah memenuhi syarat ini. Upload AAB:
+
+```bash
+eas submit --platform android --profile production
+```
+
+Alur yang disarankan: **internal testing** dulu → **closed testing** → baru
+**production**. Review Google biasanya 1–7 hari. Untuk iOS, App Store
+memerlukan akun Apple Developer ($99/tahun).
+
+Untuk App Store / Play Store, lengkapi juga metadata di `app.json` sebelum
+submit. Placeholder ikon bawaan Expo dapat diganti kapan saja.
+
+---
+
+## 5. Model Data & RPC
+
+### Tabel
+
+| Tabel | Isi |
+| --- | --- |
+| `rooms` | Kode, judul, kategori, mode perjalanan, host, status, venue final, kedaluwarsa |
+| `participants` | Nama, warna avatar, lat/lng, label lokasi, status siap |
+| `venue_candidates` | Hasil Overpass + skor, rata-rata, standar deviasi, matriks waktu tempuh |
+| `votes` | Satu suara per peserta per room |
+
+### RPC
+
+| RPC | Fungsi |
+| --- | --- |
+| `create_room(...)` | Membuat room + peserta host secara transaksional, kode dibuat server |
+| `join_room(code, ...)` | Join atau update nama; aman untuk non-member karena `SECURITY DEFINER` |
+| `publish_midpoint(room_id, venues)` | Validasi host, ganti venue + reset vote, set status `voting` |
+| `delete_expired_rooms(grace)` | Hapus room kedaluwarsa beserta data anak (service role/cron) |
+
+Penulisan multi-baris selalu lewat RPC agar atomik dan tervalidasi server.
+
+### Status room
+
+```text
+gathering → voting → decided
+```
+
+- `gathering` — peserta membagikan lokasi, host mencari titik tengah.
+- `voting` — venue sudah tersedia, peserta memilih.
+- `decided` — host mengunci venue final; voting berhenti.
+
+---
+
+## 6. Keamanan & RLS
+
+- Room hanya bisa di-`SELECT` oleh peserta room (`is_room_member`).
+- `INSERT` room/peserta/venue tidak diberikan ke client; hanya lewat RPC.
+- Peserta hanya bisa mengubah barisnya sendiri dan tidak bisa mengubah
+  `id`, `room_id`, atau `user_id` (dijaga trigger).
+- Vote hanya bisa ditulis saat room berstatus `voting` dan hanya untuk venue di
+  room tersebut.
+- Hanya host yang bisa mengubah room dan mengunci venue final.
+- `selected_venue_id` divalidasi harus milik room yang sama.
+- Kapasitas maksimum 25 peserta ditegakkan trigger.
+- Semua room dan lokasi hilang setelah 24 jam.
+
+---
+
+## 7. Layanan Eksternal Tanpa API Key
+
+| Layanan | Batasan praktis | Fallback |
+| --- | --- | --- |
+| Overpass API | Publik, bisa lambat/rate-limited | 3 mirror + timeout 18 dtk |
+| OSRM demo | Fair-use, cocok untuk demo | Haversine + faktor rute |
+| Tile OSM | Wajib atribusi, jangan bulk-download | Ganti URL tile |
+
+Jika semua mirror Overpass gagal, pengguna mendapat pesan yang bisa ditindaklanjuti
+dan bisa mencoba lagi. Jika OSRM gagal, hasil tetap muncul dengan estimasi
+Haversine.
+
+---
+
+## 8. Scripts
+
+| Script | Fungsi |
+| --- | --- |
+| `npm start` | Jalankan Expo dev server |
+| `npm run android` | Buka di emulator/perangkat Android |
+| `npm run ios` | Buka di simulator iOS |
+| `npm run typecheck` | Cek TypeScript tanpa emit |
+| `npm run lint` | ESLint via `expo lint` |
+
+---
+
+## 9. Troubleshooting
+
+**Layar "Supabase belum terhubung"**
+`.env` belum ada atau masih berisi placeholder. Isi URL + anon key, lalu restart
+Expo dengan cache bersih:
+
+```bash
+npx expo start -c
+```
+
+**"Gagal menyiapkan sesi tamu"**
+Anonymous Sign-Ins belum aktif di Supabase, atau URL/key salah. Aktifkan di
+**Authentication → Providers → Anonymous Sign-Ins**.
+
+**Room tidak ditemukan**
+Kode salah, room sudah kedaluwarsa (>24 jam), atau schema belum dijalankan.
+Pastikan kode 6 karakter dan room masih aktif.
+
+**"Project is incompatible with this version of Expo Go"**
+Update Expo Go dari Play Store/App Store. Project ini memakai SDK 58, dan versi
+Expo Go di store sudah mendukung SDK 58. Jika masih muncul, hapus cache lalu
+jalankan `npx expo start -c`.
+
+**Peta kosong di build Android**
+Tambahkan Google Maps SDK key seperti pada bagian 3 (Catatan penting: peta &
+Google Maps SDK), lalu build ulang. Di Expo Go masalah ini tidak muncul.
+
+**Pencarian venue gagal / lambat**
+Overpass publik sedang sibuk. Coba lagi beberapa saat, pilih kategori yang lebih
+spesifik, atau pasang mirror/instance sendiri.
+
+**Realtime tidak update**
+Pastikan keempat tabel ada di publication `supabase_realtime` dan RLS tidak
+memblokir `SELECT`. Cek juga koneksi jaringan; aplikasi tetap melakukan polling
+cadangan setiap 45 detik.
+
+---
+
+## 10. Catatan Versi & Upgrade SDK 58
+
+Project ini sudah dimigrasikan dari Expo SDK 52 ke **SDK 58**. Perubahan utama:
+
+- **New Architecture** sekarang satu-satunya mode. Field `newArchEnabled` di
+  `app.json` sudah dihapus karena tidak lagi dikenali schema SDK 58.
+- **Reanimated 4** memakai `react-native-worklets`. Plugin Babel-nya sudah
+  ditambahkan otomatis oleh preset `nativewind/babel`, jadi tidak perlu ditulis
+  manual di `babel.config.js`.
+- **Babel overrides** lama (106 entri `@babel/*`) sudah dihapus. `npm install`
+  sekarang bersih tanpa `ETARGET`.
+- **TypeScript 6** tidak lagi mendukung `baseUrl`; alias `@/*` sekarang
+  di-resolve langsung dari `tsconfig.json`.
+- **React Native 0.88 Strict TypeScript API** mengubah beberapa tipe. Penyesuaian
+  yang dilakukan: `StyleSheet.absoluteFillObject` → `StyleSheet.absoluteFill`
+  dan `showsPointsOfInterest` → `showsPointsOfInterests`.
+- **React 19 + React Compiler lint** menghapus beberapa pola lama. Effect yang
+  hanya menyinkronkan state turunan diganti dengan nilai hasil derivasi, dan
+  pembacaan ref saat render diganti dengan state initializer.
+
+Beberapa dependency sengaja dipasang langsung di root:
+
+- `expo-asset` — dibutuhkan `@expo/metro-config` saat membaca aset.
+- `expo-font` — peer dependency wajib `@expo/vector-icons`.
+- `react-native-worklets` — peer Reanimated 4 dan NativeWind.
+
+Versi utama yang terpasang saat ini:
+
+- `expo@58.1.x`
+- `react-native@0.88.x`
+- `react@19.3.x`
+- `expo-router@58.0.x`
+- `@supabase/supabase-js@2.x`
+- `@tanstack/react-query@5.x`
+- `nativewind@4.2.7`
+- `typescript@6.0.x`
+
+Node.js minimum: **22.13**.
+
+---
+
+## Checklist Uji Cepat
+
+1. Isi `.env`, jalankan `npx expo start -c`, buka di dua perangkat/emulator.
+2. Buat room di perangkat A, catat kode 6 karakter.
+3. Gabung dengan kode tersebut di perangkat B.
+4. Bagikan lokasi di kedua perangkat (GPS atau pin manual).
+5. Host menekan **Cari Titik Tengah Adil**; pastikan muncul 5 venue.
+6. Kedua perangkat memberi suara; pastikan hitungan live.
+7. Host mengunci venue; kedua perangkat pindah ke layar final.
+8. Uji tombol Google Maps, Waze, dan bagikan detail meetup.
+9. Pastikan `npm run typecheck` dan `npm run lint` bersih.
+
+---
+
+Dibuat untuk meetup yang adil: **ketemu di tengah, adil buat semua.**

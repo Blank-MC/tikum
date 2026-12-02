@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Tikum",
+    "slug": "tikum",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "tikum",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F172A",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tikum.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Tikum memakai lokasi kamu untuk menghitung titik kumpul yang adil. Lokasi hanya terlihat oleh peserta room dan kedaluwarsa dalam 24 jam."
+      }
+    },
+    "android": {
+      "package": "com.tikum.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tikum memakai lokasi kamu untuk menghitung titik kumpul yang adil. Lokasi hanya terlihat oleh peserta room dan kedaluwarsa dalam 24 jam."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F172A"
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}
