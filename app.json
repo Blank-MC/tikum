@@ -50,7 +50,11 @@
     "extra": {
       "router": {
         "origin": false
+      },
+      "eas": {
+        "projectId": "29d9d027-b2aa-4d6b-bebf-308353753f9d"
       }
-    }
+    },
+    "owner": "blank_mc"
   }
 }
