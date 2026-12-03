@@ -104,7 +104,9 @@ Tikum/
 │  ├─ store/sessionStore.ts # nama & warna avatar (persisted)
 │  ├─ types/database.ts     # tipe Database + row types
 │  └─ utils/                # geo, waktu, warna, voting, error
-├─ supabase/schema.sql      # tabel, index, trigger, RLS, RPC, Realtime
+├─ supabase/
+│  ├─ schema.sql            # tabel, index, trigger, RLS, RPC, Realtime
+│  └─ cleanup-cron.sql      # jadwal pg_cron hapus room kedaluwarsa
 ├─ .env.example
 ├─ app.json
 ├─ eas.json
@@ -157,15 +159,11 @@ Room kedaluwarsa setelah 24 jam dan tidak lagi bisa diakses. Untuk menghapus
 datanya dari database secara berkala:
 
 1. Aktifkan ekstensi **pg_cron** di **Database → Extensions**.
-2. Jalankan di SQL Editor:
+2. Buka `supabase/cleanup-cron.sql`, salin isinya ke SQL Editor, lalu **Run**.
 
-```sql
-select cron.schedule(
-  'tikum-cleanup-expired-rooms',
-  '17 * * * *',
-  $$select public.delete_expired_rooms();$$
-);
-```
+File terpisah dari `schema.sql` karena `pg_cron` harus aktif lebih dulu. Kalau
+jadwal ini tidak dijalankan, join tetap ditolak setelah 24 jam (dijaga di RPC
+`join_room`), tetapi barisnya masih tersimpan dan masih bisa dibaca anggota lama.
 
 ### 1.5 Verifikasi Realtime
 

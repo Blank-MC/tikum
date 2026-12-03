@@ -837,8 +837,8 @@ $$;
 
 -- =============================================================================
 -- 9. OPTIONAL MAINTENANCE
--- Enable pg_cron in Supabase, then run the statement below to purge expired
--- rooms (and their locations) every hour.
+-- Enable pg_cron in Supabase, then run supabase/cleanup-cron.sql to purge
+-- expired rooms (and their locations) every hour.
 -- =============================================================================
 -- select cron.schedule(
 --   'tikum-cleanup-expired-rooms',
