@@ -19,7 +19,7 @@ Overpass API, dan waktu tempuh memakai OSRM Table API.
 - **Fair-Time Midpoint** — skor keadilan dihitung dari rata-rata dan standar
   deviasi waktu tempuh, bukan jarak garis lurus.
 - **Multi-mode perjalanan** — mobil, sepeda, atau jalan kaki.
-- **Peta OpenStreetMap** — `react-native-maps` + `UrlTile`, lengkap dengan atribusi.
+- **Peta OpenStreetMap** — Leaflet di dalam WebView, tile OSM, tanpa API key.
 - **Lokasi fleksibel** — GPS foreground atau pin manual yang digeser di peta.
 - **Voting live** — satu suara per peserta, bisa diganti sebelum host mengunci.
 - **Lokasi final** — tombol deep link ke Google Maps dan Waze, plus tombol bagikan.
@@ -76,7 +76,7 @@ dipakai, dan UI menandai sumber routing-nya.
 - Expo SDK 58, React Native 0.88, React 19, Expo Router 58
 - TypeScript 6 (strict)
 - NativeWind 4 + Tailwind CSS 3
-- `react-native-maps` + OSM `UrlTile`
+- `react-native-webview` + Leaflet 1.9.4 (tile OSM, tanpa API key)
 - Supabase Postgres, Realtime, Anonymous Auth
 - TanStack Query v5 + Zustand (dengan AsyncStorage)
 - `expo-location`, `expo-clipboard`, `expo-haptics`, `expo-linking`
@@ -236,35 +236,21 @@ npm run android     # expo start --android
 npm run ios         # expo start --ios
 ```
 
-### Catatan penting: peta & Google Maps SDK
+### Catatan penting: peta tanpa API key
 
-- Di **Expo Go**, `react-native-maps` sudah disediakan oleh Expo sehingga peta
-  OSM langsung tampil tanpa key milikmu.
-- Untuk **build standalone Android**, `react-native-maps` tetap memerlukan
-  **Google Maps SDK for Android key** agar komponen peta bisa diinisialisasi,
-  meskipun tile yang dirender adalah tile OSM. Ini bukan Google Maps Directions
-  atau Places API, jadi tidak ada tagihan pemakaian per request. Tambahkan key
-  lewat `app.json`:
+`OsmMapView.tsx` merender Leaflet 1.9.4 di dalam `react-native-webview`. Karena
+itu **tidak ada Google Maps SDK key, tidak ada akun Google Cloud, dan tidak ada
+biaya** — baik di Expo Go maupun di APK/AAB produksi.
 
-  ```json
-  {
-    "expo": {
-      "android": {
-        "config": {
-          "googleMaps": {
-            "apiKey": "YOUR_ANDROID_MAPS_SDK_KEY"
-          }
-        }
-      }
-    }
-  }
-  ```
-
-- Alternatif tanpa key sama sekali: ganti `OsmMapView` dengan WebView yang
-  memuat Leaflet, atau gunakan library peta OSM native lain. Arsitektur layanan
-  (Overpass/OSRM) tidak berubah.
-- iOS memakai Apple Maps sebagai engine di balik `react-native-maps`; tile OSM
-  tetap di-overlay lewat `UrlTile`.
+- Tile memakai `https://tile.openstreetmap.org/{z}/{x}/{y}.png` secara default.
+  Bisa diganti lewat `EXPO_PUBLIC_OSM_TILE_URL` di `.env` (format harus
+  mendukung `{z}/{x}/{y}`).
+- Aset Leaflet (JS + CSS) dimuat dari jsDelivr, jadi peta butuh koneksi internet.
+- Atribusi **© OpenStreetMap contributors** ditampilkan di sudut kiri bawah.
+- Marker peserta, marker venue, garis ke venue terpilih, dan pin manual
+  semuanya dikirim ke WebView lewat `injectJavaScript`.
+- Overpass dan OSRM tidak berubah sama sekali; keduanya tetap kebalikan dari
+  API berbayar Google.
 
 ---
 
