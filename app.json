@@ -7,6 +7,7 @@
     "scheme": "tikum",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F3EFE6",
+    "icon": "./assets/images/icon.png",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -20,7 +21,8 @@
     "android": {
       "package": "com.tikum.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F3EFE6"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#F8F6F1"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -39,7 +41,11 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F3EFE6",
+          "image": "./assets/images/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
           "dark": {
+            "image": "./assets/images/splash.png",
             "backgroundColor": "#15120E"
           }
         }

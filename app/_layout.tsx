@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Image,
   Text,
   View,
 } from 'react-native';
@@ -30,25 +31,14 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 type AuthState = 'loading' | 'ready' | 'error' | 'unconfigured';
 
 function Mark({ size = 40 }: { size?: number }) {
-  const { colors } = useTheme();
-
   return (
-    <View
-      style={{
-        height: size,
-        width: size,
-        borderRadius: size * 0.28,
-        backgroundColor: colors.accent,
-      }}
-      className="items-center justify-center"
-    >
-      <Text
-        style={{ color: colors.accentInk, fontSize: size * 0.44 }}
-        className="font-semibold"
-      >
-        T
-      </Text>
-    </View>
+    <Image
+      source={require('../assets/images/mark.png')}
+      style={{ height: size, width: size }}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Logo Tikum"
+    />
   );
 }
 

@@ -99,6 +99,18 @@ maupun dari header room.
 - Hijau hanya untuk status siap/sukses; amber untuk peringatan; merah untuk error.
 - Peta ikut tema lewat prop `palette` dan `mode` di `OsmMapView`.
 
+Logo kompas disimpan sebagai SVG di `assets/brand/tikum-logo.svg` (manifest
+C2PA-nya ikut disimpan). PNG untuk iOS icon, Android adaptive icon, splash
+screen, dan mark di layar loading semuanya dihasilkan dari file itu:
+
+```bash
+npm run brand:assets
+```
+
+Splash screen memakai latar `#F3EFE6` untuk mode terang dan `#15120E` untuk mode
+gelap, dengan logo di tengah. Expo Go menampilkan ikon aplikasi sebagai ganti
+splash native, jadi tampilan splash final hanya bisa dicek di APK/AAB.
+
 ---
 
 ## Stack
@@ -121,6 +133,11 @@ Tikum/
 │  ├─ _layout.tsx           # auth gate, provider, setup screen
 │  ├─ index.tsx             # home: buat / gabung room
 │  └─ room/[code].tsx       # lobby → voting → final (satu layar)
+├─ assets/
+│  ├─ brand/tikum-logo.svg  # sumber logo
+│  └─ images/               # icon, adaptive icon, splash, mark (generated)
+├─ scripts/
+│  └─ generate-brand-assets.mjs
 ├─ src/
 │  ├─ components/
 │  │  ├─ OsmMapView.tsx     # peta OSM + marker + picker
