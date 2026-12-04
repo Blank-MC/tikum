@@ -12,6 +12,8 @@ import { centroidOf, haversineKm, isValidCoordinate } from '@/utils/geo';
 /** Public, key-free endpoints. No Google Maps API is used anywhere. */
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.osm.ch/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ] as const;
