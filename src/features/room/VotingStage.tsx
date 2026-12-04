@@ -43,6 +43,9 @@ interface VotingStageProps {
   isVoting: boolean;
   onFinalize: (venueId: string) => void;
   isFinalizing: boolean;
+  onOpenVenueSearch: () => void;
+  onStartVenuePin: () => void;
+  isAddingVenue: boolean;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -81,6 +84,9 @@ export function VotingStage({
   isVoting,
   onFinalize,
   isFinalizing,
+  onOpenVenueSearch,
+  onStartVenuePin,
+  isAddingVenue,
 }: VotingStageProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -149,6 +155,47 @@ export function VotingStage({
           </View>
         </View>
       </View>
+
+      {isHost ? (
+        <View className="px-5">
+          <Card tone="quiet" className="gap-3">
+            <View>
+              <Text style={[{ color: colors.ink }, TYPE.subheading]}>
+                Venue belum ada di daftar?
+              </Text>
+              <Text
+                style={[{ color: colors.muted }, TYPE.label]}
+                className="mt-1"
+              >
+                Cari nama tempat atau taruh pin sendiri. Waktu tempuh semua
+                peserta tetap dihitung, lalu daftar venue diperbarui.
+              </Text>
+            </View>
+            <View className="flex-row gap-2">
+              <Button
+                label="Cari venue"
+                icon="search"
+                variant="secondary"
+                size="sm"
+                fullWidth={false}
+                className="flex-1"
+                disabled={isAddingVenue}
+                onPress={onOpenVenueSearch}
+              />
+              <Button
+                label="Lewat pin"
+                icon="pin-outline"
+                variant="outline"
+                size="sm"
+                fullWidth={false}
+                className="flex-1"
+                disabled={isAddingVenue}
+                onPress={onStartVenuePin}
+              />
+            </View>
+          </Card>
+        </View>
+      ) : null}
 
       {tallies.length === 0 ? (
         <View className="px-5">

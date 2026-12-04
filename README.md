@@ -59,7 +59,8 @@ dipakai, dan UI menandai sumber routing-nya.
 | Kebutuhan | Endpoint |
 | --- | --- |
 | Tile peta | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
-| Cari venue | Overpass API (3 mirror dengan retry) |
+| Cari venue | Overpass API (4 mirror planet-wide dengan retry) |
+| Cari nama venue | Photon `https://photon.komoot.io/api/` |
 | Mobil | `https://router.project-osrm.org` |
 | Sepeda | `https://routing.openstreetmap.de/routed-bike` |
 | Jalan kaki | `https://routing.openstreetmap.de/routed-foot` |
@@ -68,6 +69,21 @@ dipakai, dan UI menandai sumber routing-nya.
 > Layanan publik ini punya fair-use policy. Untuk trafik produksi besar, pasang
 > instance OSRM/Overpass sendiri atau gunakan penyedia berbayar. Tile OSM wajib
 > menampilkan atribusi `© OpenStreetMap contributors` (sudah ada di peta).
+
+### Venue yang tidak ada di OpenStreetMap
+
+Host bisa menambahkan venue sendiri dari layar voting:
+
+- **Cari venue** memakai Photon untuk mencari nama tempat di sekitar titik
+  tengah. Ini menemukan tempat yang tag OSM-nya bukan kafe, misalnya taman atau
+  atraksi.
+- **Lewat pin** membiarkan host menggeser peta dan menamai tempatnya sendiri.
+  Jalur ini tidak bergantung pada database mana pun.
+
+Venue manual tetap dihitung dengan rumus keadilan yang sama: waktu tempuh semua
+peserta diambil lewat OSRM (atau Haversine jika OSRM mati), lalu daftar venue
+diterbitkan ulang lewat `publish_midpoint`. Karena itu, menambah venue setelah
+ada suara akan mengosongkan suara yang sudah masuk.
 
 ---
 

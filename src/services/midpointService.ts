@@ -779,6 +779,71 @@ export async function findFairMidpoint(
   };
 }
 
+/**
+ * Scores a place the host added by hand. The place does not need to exist in
+ * OSM, so travel times and the fairness score are computed the same way as for
+ * discovered venues, with the Haversine fallback when OSRM is unavailable.
+ */
+export async function scoreManualVenue(input: {
+  participants: ReadyParticipant[];
+  travelMode: TravelMode;
+  centroid: LatLng;
+  venue: {
+    osmId: string;
+    name: string;
+    category: VenueCategory;
+    address: string | null;
+    lat: number;
+    lng: number;
+  };
+}): Promise<ScoredVenue> {
+  const { participants, travelMode, centroid, venue } = input;
+
+  if (participants.length < 2) {
+    throw new MidpointError(
+      'NOT_ENOUGH_PARTICIPANTS',
+      'Butuh minimal 2 peserta yang sudah membagikan lokasi.',
+    );
+  }
+
+  if (!isValidCoordinate(venue.lat, venue.lng)) {
+    throw new MidpointError(
+      'INVALID_INPUT',
+      'Koordinat venue tidak valid.',
+    );
+  }
+
+  const discovered: DiscoveredVenue = {
+    ...venue,
+    distanceFromCentroidKm: haversineKm(centroid, {
+      lat: venue.lat,
+      lng: venue.lng,
+    }),
+  };
+
+  let matrix: OsrmMatrix | null = null;
+  try {
+    matrix = await requestOsrmMatrix(participants, [discovered], travelMode);
+  } catch (error) {
+    console.warn(
+      '[Tikum] OSRM unavailable for manual venue, using Haversine:',
+      error instanceof Error ? error.message : error,
+    );
+  }
+
+  const { travelTimes } = buildTravelTimes(
+    participants,
+    [discovered],
+    matrix,
+    travelMode,
+  );
+
+  return {
+    ...scoreVenue(discovered, travelTimes[0] ?? {}, participants),
+    rank: 1,
+  };
+}
+
 export function googleMapsDirectionsUrl(
   venue: { lat: number; lng: number; name: string },
   travelMode: TravelMode,

@@ -17,8 +17,10 @@ import { MidpointProgressModal } from '@/components/ui/ProgressModal';
 import { OsmMapView } from '@/components/OsmMapView';
 import { FinalStage } from '@/features/room/FinalStage';
 import { LobbyStage } from '@/features/room/LobbyStage';
+import { ManualVenueModal } from '@/features/room/ManualVenueModal';
 import { RoomGate } from '@/features/room/RoomGate';
 import { RoomHeader } from '@/features/room/RoomHeader';
+import { VenuePinPanel } from '@/features/room/VenuePinPanel';
 import { VotingStage } from '@/features/room/VotingStage';
 import { useEnsureRoomMembership } from '@/hooks/useEnsureRoomMembership';
 import {
@@ -29,15 +31,15 @@ import {
 } from '@/hooks/useRoomMutations';
 import { useRoomData } from '@/hooks/useRoomData';
 import { useRoomRealtime } from '@/hooks/useRoomRealtime';
+import { publishMidpoint } from '@/services/roomService';
+import { scoreManualVenue, type ScoredVenue } from '@/services/midpointService';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { TABULAR, TYPE } from '@/theme/type';
-import type {
-  LatLng,
-  RoomStatus,
-} from '@/types/database';
+import type { LatLng, RoomStatus } from '@/types/database';
 import { hasLocation } from '@/types/database';
 import { getErrorMessage } from '@/utils/errors';
+import { centroidOf, haversineKm } from '@/utils/geo';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -84,6 +86,10 @@ export default function RoomScreen() {
     null,
   );
   const [radiusKmInput, setRadiusKmInput] = useState('2.5');
+  const [venueSearchOpen, setVenueSearchOpen] = useState(false);
+  const [venuePinMode, setVenuePinMode] = useState(false);
+  const [venueName, setVenueName] = useState('');
+  const [isAddingVenue, setIsAddingVenue] = useState(false);
   const previousStatusRef = useRef<RoomStatus | null>(null);
 
   const room = data.room;
@@ -101,6 +107,17 @@ export default function RoomScreen() {
   const readyParticipants = useMemo(
     () => participants.filter(hasLocation),
     [participants],
+  );
+
+  const readyCentroid = useMemo(
+    () =>
+      centroidOf(
+        readyParticipants.map((participant) => ({
+          lat: participant.lat,
+          lng: participant.lng,
+        })),
+      ),
+    [readyParticipants],
   );
 
   const selectedVenue = room?.selected_venue_id
@@ -278,6 +295,153 @@ export default function RoomScreen() {
     );
   };
 
+  const addManualVenue = (input: {
+    name: string;
+    lat: number;
+    lng: number;
+    category: ScoredVenue['category'];
+    address: string | null;
+  }) => {
+    if (!room) return;
+
+    if (readyParticipants.length < 2) {
+      Alert.alert(
+        'Belum cukup peserta',
+        'Butuh minimal 2 peserta yang sudah membagikan lokasi.',
+      );
+      return;
+    }
+
+    if (!readyCentroid) {
+      Alert.alert(
+        'Titik tengah belum siap',
+        'Minta peserta membagikan lokasi dulu, lalu coba lagi.',
+      );
+      return;
+    }
+
+    const run = async () => {
+      setIsAddingVenue(true);
+
+      try {
+        const manualVenue = await scoreManualVenue({
+          participants: readyParticipants,
+          travelMode: room.travel_mode,
+          centroid: readyCentroid,
+          venue: {
+            osmId: `manual:${Date.now()}`,
+            name: input.name,
+            category: input.category,
+            address: input.address,
+            lat: input.lat,
+            lng: input.lng,
+          },
+        });
+
+        const existing = venues
+          .map<ScoredVenue>((venue) => ({
+            osmId: venue.osm_id,
+            name: venue.name,
+            category: venue.category,
+            address: venue.address,
+            lat: venue.lat,
+            lng: venue.lng,
+            fairnessScore: venue.fairness_score,
+            meanDuration: venue.mean_duration ?? 0,
+            stdDev: venue.std_dev ?? 0,
+            travelTimes: venue.travel_times,
+            rank: venue.rank,
+            distanceFromCentroidKm: haversineKm(readyCentroid, {
+              lat: venue.lat,
+              lng: venue.lng,
+            }),
+          }))
+          .sort((a, b) => a.rank - b.rank);
+
+        // Keep room for the venue the host just added, then rank the rest.
+        const merged = [...existing.slice(0, 4), manualVenue]
+          .sort(
+            (a, b) =>
+              b.fairnessScore - a.fairnessScore ||
+              a.meanDuration - b.meanDuration ||
+              a.name.localeCompare(b.name),
+          )
+          .map((venue, index) => ({ ...venue, rank: index + 1 }));
+
+        await publishMidpoint(room.id, merged);
+
+        setVenueSearchOpen(false);
+        setVenuePinMode(false);
+        setVenueName('');
+        setPickerMode(false);
+        setMapExpanded(false);
+        void data.refetchAll();
+      } catch (error) {
+        Alert.alert('Gagal menambah venue', getErrorMessage(error));
+      } finally {
+        setIsAddingVenue(false);
+      }
+    };
+
+    if (votes.length > 0) {
+      Alert.alert(
+        'Tambah venue?',
+        'Suara yang sudah masuk akan dikosongkan karena daftar venue berubah. Lanjut?',
+        [
+          { text: 'Batal', style: 'cancel' },
+          { text: 'Tambah', onPress: () => void run() },
+        ],
+      );
+      return;
+    }
+
+    void run();
+  };
+
+  const startVenuePin = () => {
+    if (!readyCentroid) {
+      Alert.alert(
+        'Titik tengah belum siap',
+        'Minta peserta membagikan lokasi dulu, lalu coba lagi.',
+      );
+      return;
+    }
+
+    setVenueName('');
+    setPickerCenter(readyCentroid);
+    setPickerMode(true);
+    setVenuePinMode(true);
+    setMapExpanded(true);
+  };
+
+  const cancelVenuePin = () => {
+    setVenuePinMode(false);
+    setPickerMode(false);
+    setMapExpanded(false);
+    setVenueName('');
+  };
+
+  const saveVenuePin = () => {
+    if (!pickerCenter) {
+      Alert.alert('Pin belum ada', 'Geser peta dulu untuk menentukan lokasi.');
+      return;
+    }
+
+    const name = venueName.trim();
+    if (name.length < 2) {
+      Alert.alert('Nama venue kosong', 'Isi nama tempat minimal 2 huruf.');
+      return;
+    }
+
+    addManualVenue({
+      name,
+      lat: pickerCenter.lat,
+      lng: pickerCenter.lng,
+      category: 'other',
+      address: null,
+    });
+  };
+
   const castVote = (venueId: string) => {
     voteMutation.mutate(venueId, {
       onError: (error) => {
@@ -392,13 +556,15 @@ export default function RoomScreen() {
   }
 
   const mapVenues = room.status === 'gathering' ? [] : venues;
-  const mapStatusLabel = pickerMode
-    ? 'Atur pin manual'
-    : room.status === 'gathering'
-      ? 'Lobby'
-      : room.status === 'voting'
-        ? 'Rekomendasi'
-        : 'Lokasi final';
+  const mapStatusLabel = venuePinMode
+    ? 'Pin venue'
+    : pickerMode
+      ? 'Atur pin manual'
+      : room.status === 'gathering'
+        ? 'Lobby'
+        : room.status === 'voting'
+          ? 'Rekomendasi'
+          : 'Lokasi final';
 
   return (
     <View style={{ backgroundColor: colors.bg }} className="flex-1">
@@ -475,7 +641,16 @@ export default function RoomScreen() {
         style={{ backgroundColor: colors.bg, borderColor: colors.line }}
         className="flex-1 -mt-4 overflow-hidden rounded-t-2xl border-t"
       >
-        {room.status === 'gathering' ? (
+        {venuePinMode ? (
+          <VenuePinPanel
+            name={venueName}
+            onNameChange={setVenueName}
+            center={pickerCenter}
+            busy={isAddingVenue}
+            onCancel={cancelVenuePin}
+            onSave={saveVenuePin}
+          />
+        ) : room.status === 'gathering' ? (
           <LobbyStage
             room={room}
             participants={participants}
@@ -509,6 +684,9 @@ export default function RoomScreen() {
             isVoting={voteMutation.isPending}
             onFinalize={finalize}
             isFinalizing={finalizeMutation.isPending}
+            onOpenVenueSearch={() => setVenueSearchOpen(true)}
+            onStartVenuePin={startVenuePin}
+            isAddingVenue={isAddingVenue}
           />
         ) : (
           <FinalStage
@@ -524,6 +702,22 @@ export default function RoomScreen() {
       <MidpointProgressModal
         visible={midpointMutation.isPending}
         progress={midpointMutation.progress}
+      />
+
+      <ManualVenueModal
+        visible={venueSearchOpen}
+        centroid={readyCentroid ?? FALLBACK_POINT}
+        busy={isAddingVenue}
+        onClose={() => setVenueSearchOpen(false)}
+        onSelect={(place) =>
+          addManualVenue({
+            name: place.name,
+            lat: place.lat,
+            lng: place.lng,
+            category: place.category,
+            address: place.address,
+          })
+        }
       />
     </View>
   );
