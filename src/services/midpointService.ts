@@ -9,10 +9,16 @@ import type {
 } from '@/types/database';
 import { centroidOf, haversineKm, isValidCoordinate } from '@/utils/geo';
 
-/** Public, key-free endpoints. No Google Maps API is used anywhere. */
+/**
+ * Public, key-free endpoints. No Google Maps API is used anywhere.
+ *
+ * Only planet-wide mirrors belong here. Country instances such as
+ * overpass.osm.ch answer with a valid but empty document for coordinates
+ * outside their extract, which used to look like "no venues found" even
+ * though other mirrors had results.
+ */
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.osm.ch/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -61,6 +67,46 @@ const CATEGORY_FILTERS: Record<
   mall: ['["shop"="mall"]'],
   park: ['["leisure"="park"]'],
 };
+
+/**
+ * Extra food, drink, and hangout tags that are still worth visiting but do not
+ * match the four primary categories. They only join the "Semua" search so the
+ * specific filters stay predictable.
+ */
+const EXTRA_ALL_FILTERS: readonly string[] = [
+  '["amenity"="fast_food"]',
+  '["amenity"="food_court"]',
+  '["amenity"="ice_cream"]',
+  '["amenity"="bar"]',
+  '["amenity"="pub"]',
+  '["shop"="bakery"]',
+  '["shop"="coffee"]',
+  '["shop"="tea"]',
+  '["cuisine"~"coffee_shop|dessert|bakery"]',
+];
+
+/**
+ * Names people use for hangout spots that are often tagged as something other
+ * than amenity=cafe. Used only as a fallback pass, never as the first query.
+ */
+const HANGOUT_NAME_KEYWORDS = [
+  'kopi',
+  'coffee',
+  'cafe',
+  'kafe',
+  'kedai',
+  'warung',
+  'nongkrong',
+  'nongki',
+  'saung',
+  'angkringan',
+  'gubuk',
+  'rumah pohon',
+  'rumah goa',
+];
+
+const HANGOUT_NAME_EXCLUSIONS =
+  '["amenity"!~"hospital|clinic|pharmacy|school|university|college|bank|fuel|parking|place_of_worship|bus_station|police|fire_station"]';
 
 export type MidpointStep = 'centroid' | 'venues' | 'routing' | 'scoring';
 
@@ -173,8 +219,24 @@ function normalizedName(name: string): string {
 }
 
 function categoryForTags(tags: Record<string, string>): VenueCategory {
-  if (tags.amenity === 'cafe') return 'cafe';
-  if (tags.amenity === 'restaurant') return 'restaurant';
+  if (
+    tags.amenity === 'cafe' ||
+    tags.amenity === 'ice_cream' ||
+    tags.shop === 'bakery' ||
+    tags.shop === 'coffee' ||
+    tags.shop === 'tea'
+  ) {
+    return 'cafe';
+  }
+  if (
+    tags.amenity === 'restaurant' ||
+    tags.amenity === 'fast_food' ||
+    tags.amenity === 'food_court' ||
+    tags.amenity === 'bar' ||
+    tags.amenity === 'pub'
+  ) {
+    return 'restaurant';
+  }
   if (tags.shop === 'mall') return 'mall';
   if (tags.leisure === 'park') return 'park';
   return 'other';
@@ -200,7 +262,7 @@ function buildOverpassQuery(
 ): string {
   const filters =
     category === 'all'
-      ? Object.values(CATEGORY_FILTERS).flat()
+      ? [...Object.values(CATEGORY_FILTERS).flat(), ...EXTRA_ALL_FILTERS]
       : CATEGORY_FILTERS[category];
 
   const selectors: string[] = [];
@@ -210,6 +272,27 @@ function buildOverpassQuery(
         `${type}${filter}(around:${radiusMeters},${centroid.lat},${centroid.lng});`,
       );
     }
+  }
+
+  return `[out:json][timeout:25];(${selectors.join('')});out center ${OVERPASS_RESULT_LIMIT};`;
+}
+
+/**
+ * Fallback discovery for hangout spots whose OSM tags do not match the room
+ * category. Matches common hangout words in the name, so "Rumah Pohon" or
+ * "Rumah Goa" can still surface even when tagged as a restaurant or attraction.
+ */
+function buildHangoutNameQuery(
+  centroid: LatLng,
+  radiusMeters: number,
+): string {
+  const keyword = HANGOUT_NAME_KEYWORDS.join('|');
+  const selectors: string[] = [];
+
+  for (const type of ['node', 'way']) {
+    selectors.push(
+      `${type}["name"~"${keyword}",i]${HANGOUT_NAME_EXCLUSIONS}(around:${radiusMeters},${centroid.lat},${centroid.lng});`,
+    );
   }
 
   return `[out:json][timeout:25];(${selectors.join('')});out center ${OVERPASS_RESULT_LIMIT};`;
@@ -243,9 +326,13 @@ function extractOverpassError(text: string): string | null {
 
 async function requestOverpass(query: string): Promise<OverpassResponse> {
   const errors: string[] = [];
+  let emptyFallback: OverpassResponse | null = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    let hadHardFailure = false;
     for (const endpoint of OVERPASS_ENDPOINTS) {
+      const host = endpoint.replace(/^https?:\/\//, '').split('/')[0];
+
       try {
         const response = await fetchWithTimeout(
           endpoint,
@@ -288,18 +375,34 @@ async function requestOverpass(query: string): Promise<OverpassResponse> {
           throw new Error(`overpass_remark:${payload.remark}`);
         }
 
+        // Keep the first empty answer as a fallback, but still ask the other
+        // mirrors. A mirror can answer 200 with zero elements when the area is
+        // outside its coverage, which must not hide results from another one.
+        if (!payload.elements || payload.elements.length === 0) {
+          emptyFallback ??= payload;
+          throw new Error('overpass_empty_result');
+        }
+
         return payload;
       } catch (error) {
-        const host = endpoint.replace(/^https?:\/\//, '').split('/')[0];
         const message =
           error instanceof Error ? error.message : String(error);
+        if (message !== 'overpass_empty_result') {
+          hadHardFailure = true;
+        }
         errors.push(`${host}: ${message}`);
       }
     }
 
-    if (attempt === 0) {
+    if (attempt === 0 && hadHardFailure) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
+    } else {
+      break;
     }
+  }
+
+  if (emptyFallback) {
+    return emptyFallback;
   }
 
   throw new MidpointError(
@@ -588,13 +691,36 @@ export async function findFairMidpoint(
     )} km...`,
   });
 
-  const query = buildOverpassQuery(centroid, category, radiusMeters);
-  const overpassPayload = await requestOverpass(query);
-  const discovered = parseOverpassVenues(
-    overpassPayload,
-    centroid,
-    Math.min(20, Math.max(1, maxCandidates)),
-  );
+  const limit = Math.min(20, Math.max(1, maxCandidates));
+  const tagQuery = buildOverpassQuery(centroid, category, radiusMeters);
+  const tagPayload = await requestOverpass(tagQuery);
+  let discovered = parseOverpassVenues(tagPayload, centroid, limit);
+
+  // Tag search alone misses hangout spots that OSM labels as a restaurant,
+  // attraction, or something else entirely. When it finds almost nothing, run
+  // one extra name-based pass and merge the results.
+  if (discovered.length < 3) {
+    try {
+      const namePayload = await requestOverpass(
+        buildHangoutNameQuery(centroid, radiusMeters),
+      );
+      const merged: OverpassResponse = {
+        elements: [
+          ...(tagPayload.elements ?? []),
+          ...(namePayload.elements ?? []),
+        ],
+      };
+      const mergedVenues = parseOverpassVenues(merged, centroid, limit);
+      if (mergedVenues.length > discovered.length) {
+        discovered = mergedVenues;
+      }
+    } catch (error) {
+      console.warn(
+        '[Tikum] Hangout name search failed:',
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
 
   if (discovered.length === 0) {
     throw new MidpointError(
