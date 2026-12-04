@@ -251,7 +251,16 @@ async function requestOverpass(query: string): Promise<OverpassResponse> {
         throw new Error(`overpass_http_${response.status}`);
       }
 
-      const payload = (await response.json()) as OverpassResponse;
+      const text = await response.text();
+      let payload: OverpassResponse;
+      try {
+        payload = JSON.parse(text) as OverpassResponse;
+      } catch {
+        const snippet = text.slice(0, 60).replace(/\s+/g, ' ').trim();
+        throw new Error(
+          `overpass_invalid_json_${response.status}${snippet ? `:${snippet}` : ''}`,
+        );
+      }
 
       if (
         payload.remark &&
