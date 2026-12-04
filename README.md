@@ -322,9 +322,9 @@ Sebelum upload, siapkan:
 
 1. **Ikon dan splash** — ganti placeholder Expo. Tambahkan `icon` dan
    `android.adaptiveIcon.foregroundImage` di `app.json`.
-2. **Google Maps SDK key** — wajib untuk build standalone Android (lihat catatan
-   di atas). Batasi key ke package `com.tikum.app` + SHA-1 keystore EAS
-   (`eas credentials`).
+2. **Peta tanpa key** — tidak perlu Google Maps SDK key. Peta memakai Leaflet +
+   tile OpenStreetMap di dalam WebView, termasuk di APK/AAB produksi. Yang perlu
+   dipastikan hanya koneksi internet dan atribusi OSM.
 3. **Privacy policy** — wajib karena aplikasi mengumpulkan lokasi. Jelaskan
    bahwa lokasi hanya dipakai untuk menghitung titik temu, terlihat oleh
    peserta room, dan dihapus otomatis dalam 24 jam.
@@ -401,7 +401,7 @@ gathering → voting → decided
 
 | Layanan | Batasan praktis | Fallback |
 | --- | --- | --- |
-| Overpass API | Publik, bisa lambat/rate-limited | 3 mirror + timeout 18 dtk |
+| Overpass API | Publik, bisa lambat/rate-limited | 4 mirror + timeout 18 dtk |
 | OSRM demo | Fair-use, cocok untuk demo | Haversine + faktor rute |
 | Tile OSM | Wajib atribusi, jangan bulk-download | Ganti URL tile |
 
@@ -411,7 +411,170 @@ Haversine.
 
 ---
 
-## 8. Scripts
+## 8. Keterbatasan Data & Jalur ke Depan
+
+Tikum sengaja berjalan tanpa API berbayar. Konsekuensinya, cakupan venue tidak
+akan pernah identik dengan Google Maps. Bagian ini mencatat seberapa jauh
+selisihnya, apa yang bisa dilakukan gratis, dan apa yang berubah kalau nanti ada
+budget untuk Google Places API.
+
+### 8.1 Seberapa lengkap data sekarang
+
+Benchmark diambil pada radius 2 km dari lima titik kota, memakai filter yang
+sama dengan aplikasi (kafe, resto, mal, taman). Overture dihitung dalam kotak
+lalu dinormalisasi ke luas lingkaran (faktor 0,785). Angka Overture belum
+diduplikasi, jadi keuntungan nyatanya sedikit lebih kecil dari tabel ini.
+
+| Kota | Overture | OSM | Selisih |
+| --- | ---: | ---: | ---: |
+| Jakarta | ~1.214 | 135 | 9,0x |
+| Bekasi | ~196 | 8 | 24x |
+| Bandung | ~1.257 | 750 | 1,7x |
+| Surabaya | ~1.073 | 268 | 4,0x |
+| Denpasar | ~1.028 | 233 | 4,4x |
+| **Total** | **~4.767** | **1.394** | **3,4x** |
+
+Per kategori:
+
+| Kategori | Overture | OSM | Catatan |
+| --- | ---: | ---: | --- |
+| Kafe | ~2.377 | 311 | Overture jauh lebih lengkap |
+| Resto | ~2.168 | 802 | Overture lebih lengkap |
+| Mal | ~42 | 40 | Dua-duanya tipis |
+| Taman | ~180 | 241 | OSM justru lebih lengkap |
+
+Kesimpulan penting: **jangan mengganti OSM, gabungkan.** Overture menang di
+kafe/resto, OSM menang di taman, dan mal tetap perlu pin manual. Kombinasi
+keduanya menaikkan jumlah kandidat sekitar 3,5–4x.
+
+Contoh paling jelas adalah Bekasi: OSM hanya punya 8 tempat dalam radius 2 km,
+sementara Overture punya sekitar 196. Inilah penyebab pesan "Tidak ada venue"
+yang muncul di area dengan pemetaan OSM tipis.
+
+### 8.2 Kenapa masih berbeda dari Google
+
+- Google punya **listing milik pemilik usaha** (Google Business Profile), jam
+  buka, rating, foto, dan status buka/tutup. Tidak ada dataset gratis yang
+  menyediakan ini.
+- OSM diisi sukarela, jadi cakupannya sangat bergantung pada kota.
+- Overture adalah agregasi data Meta dan Microsoft. Jauh lebih besar dari OSM,
+  tetapi tetap bukan listing langsung dari pemilik.
+- Semua API gratis tanpa key (Overpass, Photon, Nominatim) berakar dari OSM,
+  jadi cakupannya sama saja.
+
+Target realistis setelah penggabungan: sekitar **80–90%** listing Google di kota
+besar untuk kafe/resto, dan **50–70%** di kota kecil. Jam buka, rating, dan foto
+tetap tidak ada.
+
+### 8.3 Solusi gratis: database venue sendiri
+
+Ini jalur yang direkomendasikan kalau suatu hari mau mengejar cakupan Google
+tanpa biaya per request.
+
+**Sumber dan lisensi**
+
+| Sumber | Lisensi | Peran |
+| --- | --- | --- |
+| Overture Places | CDLA-Permissive 2.0 | Pondasi kafe, resto, mal |
+| Foursquare OS Places | Apache 2.0 | Tambahan POI usaha |
+| OpenStreetMap | ODbL 1.0 | Taman dan data lokal |
+| Pin manual host | Milik sendiri | Ekor panjang yang tidak ada di mana pun |
+
+Semua boleh digabung. Kewajibannya: atribusi `© OpenStreetMap contributors` dan
+atribusi Overture, serta menyimpan kolom `source` per baris. Jangan
+mendistribusikan dump database gabungan, karena bagian turunan OSM bisa terkena
+share-alike ODbL.
+
+**Langkah pengerjaan**
+
+1. Tarik subset Indonesia dari Overture memakai DuckDB langsung dari S3 (tanpa
+   mengunduh dataset global). Filter bounding box Indonesia dan kategori yang
+   dipakai. Hasil: file parquet sekitar 150–400 MB.
+2. (Opsional) Impor Foursquare OS Places untuk wilayah yang sama.
+3. Buat tabel `places` di Postgres + PostGIS: `name`, `category`, `address`,
+   `location`, `confidence`, `source`. Tambahkan index GIST pada `location`.
+4. Dedup tiga sumber: nama dinormalisasi (huruf kecil, buang kata "cabang",
+   "resto", dan sejenisnya), jarak < 50 m, kategori sama. Simpan atribut terbaik
+   dari masing-masing sumber.
+5. Ganti panggilan Overpass di `midpointService.ts` dengan satu RPC
+   `search_nearby(lat, lng, radius, kategori)`.
+6. Pertahankan Overpass dan Photon sebagai fallback, dan pin manual sebagai
+   jaring terakhir.
+
+**Perkiraan waktu dan ukuran**
+
+| Tahap | Waktu proses | Ukuran |
+| --- | --- | --- |
+| Tarik subset Indonesia | 30–60 menit | 150–400 MB |
+| Dedup + normalisasi | 5–15 menit | — |
+| Impor + index PostGIS | 10–35 menit | ± 1,3x ukuran data |
+| Total pengerjaan kode | 1–2 hari kerja | — |
+
+**Batasan penyimpanan:** Supabase free tier hanya 500 MB. Kalau subset terlalu
+besar, urutan opsinya: simpan hanya kategori yang dipakai, buang kolom yang tidak
+perlu, lalu pindah ke Postgres kecil di VPS bila masih tidak muat. Storage laptop
+tidak menjadi masalah karena data di-stream dari S3, bukan diunduh seluruhnya.
+
+**Hasil yang diharapkan:** app tidak lagi bergantung pada mirror Overpass yang
+sering mati, pencarian jauh lebih cepat, dan kandidat venue naik sekitar 3,5–4x.
+
+### 8.4 Solusi berbayar: Google Places API
+
+Dipertimbangkan hanya kalau butuh jam buka, rating, foto, atau cakupan di atas
+90%. Yang berubah:
+
+**Arsitektur**
+
+- **Jangan pernah menaruh key di aplikasi.** Key di APK bisa diekstrak.
+- Panggil Google lewat **Supabase Edge Function** sebagai proxy. Key disimpan di
+  environment function, bukan di bundle.
+- Batasi key di Google Cloud Console: API restriction ke **Places API (New)**
+  saja, plus Android app restriction (package name + SHA-1 keystore). Pasang
+  budget alert dan quota cap harian.
+
+**Biaya**
+
+- Text/Nearby Search masuk tier Pro: sekitar **5.000 panggilan gratis per bulan**,
+  lalu sekitar **$32 per 1.000 panggilan**.
+- Harga Google bisa berubah. Selalu cek halaman pricing resmi sebelum memutuskan.
+- Tambahkan rate limit per room/peserta di Edge Function supaya kuota tidak
+  habis oleh satu pengguna.
+
+**Batasan hukum yang wajib dipatuhi**
+
+- Konten Places tidak boleh disimpan atau di-cache lebih dari **30 hari**.
+- Konten Places tidak boleh dipakai untuk membangun atau mengisi database lain,
+  termasuk database pesaing.
+- Jadi hasil Google **tidak boleh** dimasukkan ke tabel `places` gabungan. Google
+  hanya boleh menjadi sumber live saat user mencari, ditampilkan terpisah dengan
+  atribusi.
+
+**Yang didapat:** jam buka, rating, jumlah ulasan, foto, dan cakupan listing yang
+jauh lebih rapat. **Yang hilang:** status "tanpa API key" dan biaya variabel per
+penggunaan.
+
+**Jangan lakukan:**
+
+- Menaruh key Google di `.env` yang ikut ter-bundle ke APK.
+- Commit key ke repository, atau mengirimnya lewat chat/issue.
+- Menyalin hasil Google ke database sendiri.
+- Memakai key tanpa restriction dan tanpa quota cap.
+
+Kalau sebuah key pernah terekspos, anggap bocor: rotate di Google Cloud Console,
+lalu buat key baru dengan restriction.
+
+### 8.5 Ringkasan keputusan
+
+| Kebutuhan | Jalur |
+| --- | --- |
+| Tetap gratis, tanpa key, cakupan lebih baik | Overture + OSM + pin manual |
+| Butuh jam buka / rating / foto | Google Places lewat proxy (berbayar) |
+| Butuh keduanya | Database gratis untuk pencarian, Google hanya untuk detail live |
+| Baru mulai, ingin hasil cepat | Pilot Jabodetabek dulu, lalu perluas |
+
+---
+
+## 9. Scripts
 
 | Script | Fungsi |
 | --- | --- |
@@ -423,7 +586,7 @@ Haversine.
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 **Layar "Supabase belum terhubung"**
 `.env` belum ada atau masih berisi placeholder. Isi URL + anon key, lalu restart
@@ -447,8 +610,10 @@ Expo Go di store sudah mendukung SDK 58. Jika masih muncul, hapus cache lalu
 jalankan `npx expo start -c`.
 
 **Peta kosong di build Android**
-Tambahkan Google Maps SDK key seperti pada bagian 3 (Catatan penting: peta &
-Google Maps SDK), lalu build ulang. Di Expo Go masalah ini tidak muncul.
+Peta butuh internet karena Leaflet dan tile dimuat dari jaringan. Cek koneksi,
+lalu pastikan `EXPO_PUBLIC_OSM_TILE_URL` (jika diisi) memakai format
+`{z}/{x}/{y}` dan masih bisa diakses. Kalau tile utama sedang down, ganti ke
+mirror tile OSM lain. Tidak ada Google Maps SDK key yang perlu dipasang.
 
 **Pencarian venue gagal / lambat**
 Overpass publik sedang sibuk. Coba lagi beberapa saat, pilih kategori yang lebih
@@ -461,7 +626,7 @@ cadangan setiap 45 detik.
 
 ---
 
-## 10. Catatan Versi & Upgrade SDK 58
+## 11. Catatan Versi & Upgrade SDK 58
 
 Project ini sudah dimigrasikan dari Expo SDK 52 ke **SDK 58**. Perubahan utama:
 
