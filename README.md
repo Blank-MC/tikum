@@ -153,6 +153,7 @@ Tikum/
 │  └─ utils/                # geo, waktu, warna, voting, error
 ├─ supabase/
 │  ├─ schema.sql            # tabel, index, trigger, RLS, RPC, Realtime
+│  ├─ rate-limit.sql        # batas room & keanggotaan aktif
 │  └─ cleanup-cron.sql      # jadwal pg_cron hapus room kedaluwarsa
 ├─ .env.example
 ├─ app.json
@@ -216,6 +217,23 @@ jadwal ini tidak dijalankan, join tetap ditolak setelah 24 jam (dijaga di RPC
 
 Buka **Database → Replication** dan pastikan keempat tabel ada di publication
 `supabase_realtime`. Schema sudah menambahkannya otomatis.
+
+### 1.6 Batasi penyalahgunaan
+
+Publishable key sengaja bisa dilihat siapa pun, termasuk lewat APK. Itu aman
+karena RLS menjaga data antar-room, tetapi tidak mencegah orang membuat room
+sendiri sampai kuota gratis habis. Jalankan `supabase/rate-limit.sql` di SQL
+Editor sebelum membagikan app ke orang banyak.
+
+Guard-nya:
+
+- maksimal **3 room per host per jam**;
+- maksimal **500 room aktif** untuk seluruh project;
+- maksimal **20 room aktif** per peserta.
+
+Angkanya ada di bagian atas file dan bisa diubah. File ini idempotent, jadi
+boleh dijalankan ulang. Pasang juga usage alert di dashboard Supabase supaya
+kamu mendapat notifikasi saat bandwidth atau jumlah user aktif naik tajam.
 
 ---
 

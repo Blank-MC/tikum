@@ -27,6 +27,18 @@ const MESSAGE_MAP: [string, string][] = [
   ['participant_identity_immutable', 'Identitas peserta tidak bisa diubah.'],
   ['could_not_generate_code', 'Gagal membuat kode room. Coba lagi.'],
   [
+    'room_limit_reached',
+    'Terlalu banyak room dibuat dalam waktu singkat. Tunggu sebentar lalu coba lagi.',
+  ],
+  [
+    'room_capacity_full',
+    'Tikum sedang penuh. Coba lagi beberapa saat.',
+  ],
+  [
+    'membership_limit_reached',
+    'Kamu sudah terlalu banyak bergabung dengan room aktif. Keluar dari salah satu dulu.',
+  ],
+  [
     'anonymous_auth_failed',
     'Gagal membuat sesi tamu. Pastikan Anonymous Sign-Ins aktif di Supabase.',
   ],
