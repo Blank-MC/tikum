@@ -146,6 +146,7 @@ export function useRecalculateMidpointMutation(input: {
     mutationFn: async (params: {
       category: RoomCategory;
       travelMode: TravelMode;
+      radiusMeters: number;
     }) => {
       const participants = await listParticipants(roomId);
       const ready = participants.filter(hasLocation);
@@ -154,6 +155,7 @@ export function useRecalculateMidpointMutation(input: {
         participants: ready,
         category: params.category,
         travelMode: params.travelMode,
+        radiusMeters: params.radiusMeters,
         onProgress: setProgress,
       });
 

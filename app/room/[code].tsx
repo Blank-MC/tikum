@@ -83,6 +83,7 @@ export default function RoomScreen() {
   const [highlightSelection, setHighlightSelection] = useState<string | null>(
     null,
   );
+  const [radiusKmInput, setRadiusKmInput] = useState('2.5');
   const previousStatusRef = useRef<RoomStatus | null>(null);
 
   const room = data.room;
@@ -253,10 +254,21 @@ export default function RoomScreen() {
       return;
     }
 
+    const normalized = radiusKmInput.trim().replace(',', '.');
+    const radiusKm = Number(normalized);
+    if (!Number.isFinite(radiusKm) || radiusKm < 0.5 || radiusKm > 10) {
+      Alert.alert(
+        'Radius tidak valid',
+        'Isi radius antara 0,5 sampai 10 km.',
+      );
+      return;
+    }
+
     midpointMutation.mutate(
       {
         category: room.category,
         travelMode: room.travel_mode,
+        radiusMeters: Math.round(radiusKm * 1000),
       },
       {
         onError: (error) => {
@@ -479,6 +491,8 @@ export default function RoomScreen() {
             onConfirmPicker={() => void confirmPicker()}
             onFindMidpoint={findMidpoint}
             isFinding={midpointMutation.isPending}
+            radiusKmInput={radiusKmInput}
+            onRadiusKmInputChange={setRadiusKmInput}
           />
         ) : room.status === 'voting' ? (
           <VotingStage

@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Crosshair } from '@/components/ui/Crosshair';
+import { TextField } from '@/components/ui/TextField';
 import { useTheme } from '@/theme/ThemeProvider';
 import { TABULAR, TYPE } from '@/theme/type';
 import {
@@ -35,6 +36,8 @@ interface LobbyStageProps {
   onConfirmPicker: () => void;
   onFindMidpoint: () => void;
   isFinding: boolean;
+  radiusKmInput: string;
+  onRadiusKmInputChange: (value: string) => void;
 }
 
 export function LobbyStage({
@@ -52,6 +55,8 @@ export function LobbyStage({
   onConfirmPicker,
   onFindMidpoint,
   isFinding,
+  radiusKmInput,
+  onRadiusKmInputChange,
 }: LobbyStageProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -295,6 +300,21 @@ export function LobbyStage({
             <Crosshair size={22} color={colors.accent} opacity={0.7} />
           </View>
 
+          <TextField
+            label="Radius pencarian (km)"
+            value={radiusKmInput}
+            onChangeText={(value) =>
+              onRadiusKmInputChange(
+                value.replace(/[^0-9.,]/g, '').slice(0, 5),
+              )
+            }
+            placeholder="2,5"
+            keyboardType="decimal-pad"
+            inputMode="decimal"
+            returnKeyType="done"
+            hint="0,5 - 10 km. Semakin besar, pencarian bisa lebih lambat."
+          />
+
           <Button
             label="Cari titik tengah"
             icon="search"
@@ -308,7 +328,7 @@ export function LobbyStage({
           >
             {readyCount < 2
               ? `Butuh minimal 2 peserta dengan lokasi. Saat ini ${readyCount} siap.`
-              : `${readyCount} peserta siap. Venue dicari dalam radius 2,5 km dari titik tengah.`}
+              : `${readyCount} peserta siap. Venue dicari dari titik tengah.`}
           </Text>
         </Card>
       ) : (
