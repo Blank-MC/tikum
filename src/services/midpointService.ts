@@ -228,59 +228,83 @@ async function fetchWithTimeout(
   }
 }
 
+function extractOverpassError(text: string): string | null {
+  const plain = text
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const match = plain.match(
+    /(runtime error[^.]*|timed out[^.]*|rate_limited[^.]*|too many requests[^.]*)/i,
+  );
+  return match?.[1]?.trim() ?? null;
+}
+
 async function requestOverpass(query: string): Promise<OverpassResponse> {
-  let lastError: unknown;
+  const errors: string[] = [];
 
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const response = await fetchWithTimeout(
-        endpoint,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'User-Agent': 'Tikum/1.0 (meetup midpoint finder)',
-          },
-          body: `data=${encodeURIComponent(query)}`,
-        },
-        OVERPASS_TIMEOUT_MS,
-      );
-
-      if (!response.ok) {
-        throw new Error(`overpass_http_${response.status}`);
-      }
-
-      const text = await response.text();
-      let payload: OverpassResponse;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (const endpoint of OVERPASS_ENDPOINTS) {
       try {
-        payload = JSON.parse(text) as OverpassResponse;
-      } catch {
-        const snippet = text.slice(0, 60).replace(/\s+/g, ' ').trim();
-        throw new Error(
-          `overpass_invalid_json_${response.status}${snippet ? `:${snippet}` : ''}`,
+        const response = await fetchWithTimeout(
+          endpoint,
+          {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded',
+              'User-Agent': 'Tikum/1.0 (meetup midpoint finder)',
+            },
+            body: `data=${encodeURIComponent(query)}`,
+          },
+          OVERPASS_TIMEOUT_MS,
         );
-      }
 
-      if (
-        payload.remark &&
-        /runtime error|timed out|rate_limited/i.test(payload.remark) &&
-        (!payload.elements || payload.elements.length === 0)
-      ) {
-        throw new Error(payload.remark);
-      }
+        if (!response.ok) {
+          throw new Error(`overpass_http_${response.status}`);
+        }
 
-      return payload;
-    } catch (error) {
-      lastError = error;
+        const text = await response.text();
+        let payload: OverpassResponse;
+        try {
+          payload = JSON.parse(text) as OverpassResponse;
+        } catch {
+          const overpassError = extractOverpassError(text);
+          if (overpassError) {
+            throw new Error(`overpass_error:${overpassError}`);
+          }
+          const snippet = text.slice(0, 60).replace(/\s+/g, ' ').trim();
+          throw new Error(
+            `overpass_invalid_json_${response.status}${snippet ? `:${snippet}` : ''}`,
+          );
+        }
+
+        if (
+          payload.remark &&
+          /runtime error|timed out|rate_limited/i.test(payload.remark) &&
+          (!payload.elements || payload.elements.length === 0)
+        ) {
+          throw new Error(`overpass_remark:${payload.remark}`);
+        }
+
+        return payload;
+      } catch (error) {
+        const host = endpoint.replace(/^https?:\/\//, '').split('/')[0];
+        const message =
+          error instanceof Error ? error.message : String(error);
+        errors.push(`${host}: ${message}`);
+      }
+    }
+
+    if (attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     }
   }
 
   throw new MidpointError(
     'VENUE_SEARCH_FAILED',
-    `Layanan pencarian venue sedang sibuk. Coba lagi sebentar. (${String(
-      lastError instanceof Error ? lastError.message : lastError,
-    )})`,
+    `Layanan pencarian venue sedang sibuk. Coba lagi sebentar. (${errors
+      .slice(-3)
+      .join(' | ')})`,
   );
 }
 
