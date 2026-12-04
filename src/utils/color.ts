@@ -24,7 +24,7 @@ export function contrastText(hex: string): string {
   const b = parseInt(normalized.slice(4, 6), 16);
 
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#1F1B15' : '#FFFDF8';
+  return luminance > 0.62 ? '#211C16' : '#FFFCF6';
 }
 
 export function initialsOf(name: string): string {

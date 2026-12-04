@@ -5,17 +5,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#F4F0E7',
-        surface: '#FFFDF8',
-        surfaceAlt: '#EAE3D5',
-        line: '#DED5C5',
-        primary: '#B4471F',
-        amber: '#7E5410',
-        danger: '#B3261E',
+        background: '#F3EFE6',
+        surface: '#FFFCF6',
+        surfaceAlt: '#E8E1D3',
+        line: '#DCD3C3',
+        primary: '#A9431F',
+        amber: '#7C5512',
+        danger: '#A92B24',
         info: '#3F6E8C',
-        ink: '#1F1B15',
-        muted: '#6A6255',
-        faint: '#756B5C',
+        ink: '#211C16',
+        muted: '#6B6255',
+        faint: '#746A5C',
       },
       borderRadius: {
         '4xl': '2rem',

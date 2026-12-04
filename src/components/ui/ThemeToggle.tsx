@@ -14,13 +14,14 @@ export function ThemeToggle({ className }: { className?: string }) {
         mode === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'
       }
       onPress={toggle}
+      hitSlop={4}
       className={className}
       style={{
-        height: 36,
-        width: 36,
+        height: 44,
+        width: 44,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 10,
+        borderRadius: 12,
         borderWidth: 1,
         borderColor: colors.line,
         backgroundColor: colors.surface,
@@ -28,7 +29,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <Ionicons
         name={mode === 'dark' ? 'sunny-outline' : 'moon-outline'}
-        size={17}
+        size={18}
         color={colors.muted}
       />
     </Pressable>

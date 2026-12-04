@@ -71,6 +71,20 @@ dipakai, dan UI menandai sumber routing-nya.
 
 ---
 
+## Tema & tampilan
+
+Tampilan memakai satu palet kertas hangat dengan dua mode: terang `#F3EFE6` dan
+gelap `#15120E`. Default mengikuti sistem, dan bisa diganti manual dari beranda
+maupun dari header room.
+
+- Token warna ada di `src/theme/palette.ts`. Jangan menulis hex langsung di layar.
+- Skala tipografi ada di `src/theme/type.ts` (`TYPE.display` sampai `TYPE.micro`).
+- Aksen ember hanya untuk aksi utama, pilihan aktif, dan satu angka penting.
+- Hijau hanya untuk status siap/sukses; amber untuk peringatan; merah untuk error.
+- Peta ikut tema lewat prop `palette` dan `mode` di `OsmMapView`.
+
+---
+
 ## Stack
 
 - Expo SDK 58, React Native 0.88, React 19, Expo Router 58

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR, TYPE } from '@/theme/type';
 
 export function RoomGate({
   code,
@@ -44,20 +45,23 @@ export function RoomGate({
             <ActivityIndicator size="small" color={colors.accent} />
           </View>
           <Text
-            style={{ color: colors.ink }}
-            className="mt-5 text-center text-lg font-semibold tracking-tight"
+            style={[{ color: colors.ink }, TYPE.heading]}
+            className="mt-5 text-center"
           >
             {title}
           </Text>
           <Text
-            style={{ color: colors.muted }}
-            className="mt-1 text-center text-sm leading-6"
+            style={[{ color: colors.muted }, TYPE.small]}
+            className="mt-1 text-center"
           >
             {message}
           </Text>
           <Text
-            style={{ color: colors.accent }}
-            className="mt-3 text-xs font-medium tracking-[0.28em] tabular-nums"
+            style={[
+              { color: colors.accent, fontSize: 13, letterSpacing: 2.4 },
+              TABULAR,
+            ]}
+            className="mt-3 font-semibold"
           >
             {code}
           </Text>
@@ -78,14 +82,14 @@ export function RoomGate({
             />
           </View>
           <Text
-            style={{ color: colors.ink }}
-            className="mt-5 text-center text-lg font-semibold tracking-tight"
+            style={[{ color: colors.ink }, TYPE.heading]}
+            className="mt-5 text-center"
           >
             {title}
           </Text>
           <Text
-            style={{ color: colors.muted }}
-            className="mt-2 text-center text-sm leading-6"
+            style={[{ color: colors.muted }, TYPE.small]}
+            className="mt-2 text-center"
           >
             {message}
           </Text>

@@ -6,7 +6,7 @@ import type { Palette } from '@/theme/palette';
 
 interface CardProps extends ViewProps {
   className?: string;
-  tone?: 'default' | 'raised' | 'quiet' | 'accent';
+  tone?: 'default' | 'raised' | 'quiet' | 'accent' | 'plain';
   padded?: boolean;
 }
 
@@ -15,6 +15,8 @@ function toneColors(
   colors: Palette,
 ): { backgroundColor: string; borderColor: string } {
   switch (tone) {
+    case 'plain':
+      return { backgroundColor: colors.surface, borderColor: 'transparent' };
     case 'quiet':
       return { backgroundColor: colors.surfaceAlt, borderColor: colors.line };
     case 'accent':

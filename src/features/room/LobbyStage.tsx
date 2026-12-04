@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Crosshair } from '@/components/ui/Crosshair';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR, TYPE } from '@/theme/type';
 import {
   hasLocation,
   type LatLng,
@@ -77,19 +78,19 @@ export function LobbyStage({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         paddingHorizontal: 20,
-        paddingTop: 14,
+        paddingTop: 16,
         paddingBottom: insets.bottom + 32,
         gap: 16,
       }}
     >
       {!currentParticipant ? (
         <Card tone="quiet">
-          <Text style={{ color: colors.ink }} className="text-sm font-semibold">
+          <Text style={[{ color: colors.ink }, TYPE.subheading]}>
             Menyiapkan profil kamu...
           </Text>
           <Text
-            style={{ color: colors.muted }}
-            className="mt-1 text-xs leading-5"
+            style={[{ color: colors.muted }, TYPE.small]}
+            className="mt-1"
           >
             Peserta sedang dimuat dari room. Tunggu sebentar.
           </Text>
@@ -99,14 +100,13 @@ export function LobbyStage({
           <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
               <Text
-                style={{ color: colors.ink }}
-                className="text-base font-semibold tracking-tight"
+                style={[{ color: colors.ink }, TYPE.heading]}
               >
                 Pilih pin manual
               </Text>
               <Text
-                style={{ color: colors.muted }}
-                className="mt-1 text-xs leading-5"
+                style={[{ color: colors.muted }, TYPE.small]}
+                className="mt-1"
               >
                 Alamat asli tidak ikut dibagikan. Geser peta sampai pin pas.
               </Text>
@@ -121,12 +121,16 @@ export function LobbyStage({
             }}
             className="rounded-lg border px-3 py-2.5"
           >
-            <Text style={{ color: colors.faint }} className="text-[11px]">
+            <Text style={[{ color: colors.faint }, TYPE.label]}>
               Pin yang akan dibagikan
             </Text>
             <Text
-              style={{ color: colors.ink }}
-              className="mt-0.5 text-sm font-medium tabular-nums"
+              style={[
+                TYPE.small,
+                { color: colors.ink, fontWeight: '500' as const },
+                TABULAR,
+              ]}
+              className="mt-0.5"
             >
               {pickerCenter
                 ? formatCoordinate(pickerCenter.lat, pickerCenter.lng)
@@ -160,8 +164,7 @@ export function LobbyStage({
         <Card className="gap-3">
           <View className="flex-row items-center justify-between gap-3">
             <Text
-              style={{ color: colors.ink }}
-              className="text-base font-semibold tracking-tight"
+              style={[{ color: colors.ink }, TYPE.heading]}
             >
               Lokasi kamu
             </Text>
@@ -177,8 +180,8 @@ export function LobbyStage({
               <Text
                 style={{
                   color: currentIsReady ? colors.success : colors.warning,
+                  ...TYPE.label,
                 }}
-                className="text-[11px] font-medium"
               >
                 {currentIsReady ? 'Siap' : 'Belum dibagikan'}
               </Text>
@@ -195,18 +198,22 @@ export function LobbyStage({
             >
               <View className="flex-row items-center justify-between gap-2">
                 <Text
-                  style={{ color: colors.ink }}
-                  className="text-xs font-medium"
+                  style={[
+                    TYPE.small,
+                    { color: colors.ink, fontWeight: '500' as const },
+                  ]}
                 >
                   {currentParticipant.location_label ?? 'Lokasi dibagikan'}
                 </Text>
-                <Text style={{ color: colors.faint }} className="text-[10px]">
+                <Text
+                  style={[{ color: colors.faint }, TYPE.micro]}
+                >
                   {formatRelativeTime(currentParticipant.updated_at)}
                 </Text>
               </View>
               <Text
-                style={{ color: colors.muted }}
-                className="mt-1 text-[11px] tabular-nums"
+                style={[{ color: colors.muted }, TYPE.label, TABULAR]}
+                className="mt-1"
               >
                 {formatCoordinate(
                   currentParticipant.lat as number,
@@ -216,8 +223,7 @@ export function LobbyStage({
             </View>
           ) : (
             <Text
-              style={{ color: colors.muted }}
-              className="text-xs leading-5"
+              style={[{ color: colors.muted }, TYPE.small]}
             >
               Pilih cara membagikan lokasi. Teman di room hanya melihat pin
               yang kamu setujui.
@@ -260,8 +266,8 @@ export function LobbyStage({
                 style={{ marginTop: 1 }}
               />
               <Text
-                style={{ color: colors.danger }}
-                className="flex-1 text-[11px] leading-4"
+                style={[{ color: colors.danger }, TYPE.label]}
+                className="flex-1"
               >
                 {locationError}
               </Text>
@@ -275,14 +281,13 @@ export function LobbyStage({
           <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
               <Text
-                style={{ color: colors.ink }}
-                className="text-base font-semibold tracking-tight"
+                style={[{ color: colors.ink }, TYPE.heading]}
               >
                 Cari titik tengah adil
               </Text>
               <Text
-                style={{ color: colors.muted }}
-                className="mt-1 text-xs leading-5"
+                style={[{ color: colors.muted }, TYPE.small]}
+                className="mt-1"
               >
                 Bukan centroid biasa. Waktu tempuh semua peserta ikut dihitung.
               </Text>
@@ -299,8 +304,7 @@ export function LobbyStage({
           />
 
           <Text
-            style={{ color: colors.muted }}
-            className="text-[11px] leading-4"
+            style={[{ color: colors.muted }, TYPE.label]}
           >
             {readyCount < 2
               ? `Butuh minimal 2 peserta dengan lokasi. Saat ini ${readyCount} siap.`
@@ -317,14 +321,13 @@ export function LobbyStage({
           />
           <View className="flex-1">
             <Text
-              style={{ color: colors.ink }}
-              className="text-sm font-semibold"
+              style={[{ color: colors.ink }, TYPE.subheading]}
             >
               Menunggu host
             </Text>
             <Text
-              style={{ color: colors.muted }}
-              className="mt-0.5 text-[11px] leading-4"
+              style={[{ color: colors.muted }, TYPE.small]}
+              className="mt-0.5"
             >
               Hasil titik tengah muncul otomatis begitu host mencarinya.
             </Text>
@@ -332,15 +335,16 @@ export function LobbyStage({
         </Card>
       )}
 
-      <Card padded={false}>
+      <Card tone="plain" padded={false}>
         <View className="flex-row items-baseline justify-between px-4 pb-2 pt-4">
           <Text
-            style={{ color: colors.ink }}
-            className="text-sm font-semibold"
+            style={[{ color: colors.ink }, TYPE.subheading]}
           >
             Peserta
           </Text>
-          <Text style={{ color: colors.muted }} className="text-[11px]">
+          <Text
+            style={[{ color: colors.muted }, TYPE.label]}
+          >
             {readyCount} dari {participants.length} siap
           </Text>
         </View>
@@ -369,32 +373,33 @@ export function LobbyStage({
                 <View className="flex-1">
                   <View className="flex-row items-center gap-1.5">
                     <Text
-                      style={{ color: colors.ink }}
-                      className="max-w-[132px] text-sm font-medium"
+                      style={[
+                        TYPE.small,
+                        { color: colors.ink, fontWeight: '500' as const },
+                      ]}
+                      className="max-w-[132px]"
                       numberOfLines={1}
                     >
                       {participant.display_name}
                     </Text>
                     {isRoomHost ? (
                       <Text
-                        style={{ color: colors.warning }}
-                        className="text-[10px] font-medium"
+                        style={[{ color: colors.warning }, TYPE.micro]}
                       >
                         Host
                       </Text>
                     ) : null}
                     {isMe ? (
                       <Text
-                        style={{ color: colors.accent }}
-                        className="text-[10px] font-medium"
+                        style={[{ color: colors.accent }, TYPE.micro]}
                       >
                         Kamu
                       </Text>
                     ) : null}
                   </View>
                   <Text
-                    style={{ color: colors.faint }}
-                    className="mt-0.5 text-[11px]"
+                    style={[{ color: colors.faint }, TYPE.label]}
+                    className="mt-0.5"
                     numberOfLines={1}
                   >
                     {ready
@@ -406,8 +411,9 @@ export function LobbyStage({
                 <Text
                   style={{
                     color: ready ? colors.success : colors.faint,
+                    ...TYPE.label,
                   }}
-                  className="text-[11px] font-medium"
+                  className="font-medium"
                 >
                   {ready ? 'Siap' : 'Menunggu'}
                 </Text>
@@ -426,15 +432,14 @@ export function LobbyStage({
         />
         <View className="flex-1">
           <Text
-            style={{ color: colors.faint }}
-            className="text-[11px] leading-4"
+            style={[{ color: colors.faint }, TYPE.small]}
           >
             Lokasi hanya terlihat oleh peserta room. Room dan semua pin
             otomatis kedaluwarsa dalam 24 jam.
           </Text>
           <Text
-            style={{ color: colors.muted }}
-            className="mt-1 text-[10px]"
+            style={[{ color: colors.muted }, TYPE.micro]}
+            className="mt-1"
           >
             {formatExpiry(room.expires_at)}
           </Text>

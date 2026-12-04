@@ -27,7 +27,7 @@ export function PillSelector<T extends string>({
   const { colors } = useTheme();
 
   return (
-    <View className="flex-row flex-wrap gap-1.5">
+    <View className="flex-row flex-wrap gap-2">
       {options.map((option) => {
         const selected = option.value === value;
 
@@ -43,7 +43,7 @@ export function PillSelector<T extends string>({
               borderColor: selected ? colors.accentBorder : colors.line,
             }}
             className={cn(
-              'flex-row items-center gap-1.5 rounded-lg border px-2.5 py-1.5 active:opacity-70',
+              'min-h-11 flex-row items-center gap-1.5 rounded-lg border px-3 py-2 active:opacity-70',
               disabled && 'opacity-50',
             )}
           >

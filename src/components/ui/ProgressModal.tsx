@@ -10,8 +10,8 @@ import type {
   MidpointProgress,
   MidpointStep,
 } from '@/services/midpointService';
-import { cn } from '@/utils/cn';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TYPE } from '@/theme/type';
 
 const STEPS: {
   key: MidpointStep;
@@ -58,14 +58,12 @@ export function MidpointProgressModal({
             <ActivityIndicator size="small" color={colors.accent} />
             <View className="flex-1">
               <Text
-                style={{ color: colors.ink }}
-                className="text-base font-semibold"
+                style={[{ color: colors.ink }, TYPE.subheading]}
               >
                 Mencari titik adil
               </Text>
               <Text
-                style={{ color: colors.muted }}
-                className="text-xs leading-5"
+                style={[{ color: colors.muted }, TYPE.label]}
               >
                 Layanan OSM publik bisa butuh 10–20 detik.
               </Text>
@@ -118,18 +116,16 @@ export function MidpointProgressModal({
                         : done
                           ? colors.muted
                           : colors.faint,
+                      ...TYPE.small,
+                      fontWeight: active ? ('600' as const) : ('400' as const),
                     }}
-                    className={cn(
-                      'flex-1 text-xs',
-                      active ? 'font-semibold' : 'font-normal',
-                    )}
+                    className="flex-1"
                   >
                     {step.label}
                   </Text>
                   {active ? (
                     <Text
-                      style={{ color: colors.accent }}
-                      className="text-[11px] font-medium"
+                      style={[{ color: colors.accent }, TYPE.micro]}
                     >
                       Proses
                     </Text>
@@ -141,8 +137,8 @@ export function MidpointProgressModal({
 
           {progress?.message ? (
             <Text
-              style={{ color: colors.faint }}
-              className="mt-3 text-center text-[11px] leading-4"
+              style={[{ color: colors.faint }, TYPE.micro]}
+              className="mt-3 text-center"
             >
               {progress.message}
             </Text>

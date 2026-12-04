@@ -29,6 +29,7 @@ import {
 } from '@/hooks/useRoomMutations';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TYPE } from '@/theme/type';
 import type { RoomCategory, TravelMode } from '@/types/database';
 import { getErrorMessage } from '@/utils/errors';
 
@@ -180,8 +181,8 @@ export default function HomeScreen() {
                   Titik kumpul
                 </Text>
                 <Text
-                  style={{ color: colors.ink }}
-                  className="mt-1 text-[30px] font-semibold leading-9 tracking-tight"
+                  style={[{ color: colors.ink }, TYPE.display]}
+                  className="mt-1"
                 >
                   Ketemu di tengah, adil buat semua.
                 </Text>
@@ -192,8 +193,8 @@ export default function HomeScreen() {
             </View>
 
             <Text
-              style={{ color: colors.muted }}
-              className="mt-3 max-w-[340px] text-sm leading-6"
+              style={[{ color: colors.muted }, TYPE.body]}
+              className="mt-3 max-w-[340px]"
             >
               Bagikan lokasi. Tikum membandingkan waktu tempuh tiap orang, lalu
               memilih tempat yang paling seimbang.
@@ -201,8 +202,7 @@ export default function HomeScreen() {
 
             <View className="mt-6">
               <Text
-                style={{ color: colors.muted }}
-                className="text-xs font-medium"
+                style={[{ color: colors.muted }, TYPE.label]}
               >
                 Nama kamu
               </Text>
@@ -257,7 +257,7 @@ export default function HomeScreen() {
                       backgroundColor: selected ? colors.surface : 'transparent',
                       borderColor: selected ? colors.line : 'transparent',
                     }}
-                    className="flex-1 items-center rounded-md border py-2 active:opacity-70"
+                    className="min-h-11 flex-1 items-center justify-center rounded-md border px-3 py-2.5 active:opacity-70"
                   >
                     <Text
                       style={{ color: selected ? colors.ink : colors.muted }}
@@ -287,8 +287,7 @@ export default function HomeScreen() {
 
                 <View className="gap-2">
                   <Text
-                    style={{ color: colors.muted }}
-                    className="text-xs font-medium"
+                    style={[{ color: colors.muted }, TYPE.label]}
                   >
                     Mau ke mana
                   </Text>
@@ -302,8 +301,7 @@ export default function HomeScreen() {
 
                 <View className="gap-2">
                   <Text
-                    style={{ color: colors.muted }}
-                    className="text-xs font-medium"
+                    style={[{ color: colors.muted }, TYPE.label]}
                   >
                     Cara sampai
                   </Text>
@@ -363,8 +361,8 @@ export default function HomeScreen() {
                 style={{ marginTop: 2 }}
               />
               <Text
-                style={{ color: colors.faint }}
-                className="flex-1 text-[11px] leading-5"
+                style={[{ color: colors.faint }, TYPE.small]}
+                className="flex-1"
               >
                 Lokasi hanya terlihat oleh peserta room dan otomatis hilang
                 dalam 24 jam.

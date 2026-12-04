@@ -64,7 +64,7 @@ function labelColor(variant: ButtonVariant, colors: Palette): string {
     case 'amber':
       return colors.accentInk;
     case 'danger':
-      return '#FFFDF8';
+      return '#FFFCF6';
     case 'ghost':
       return colors.muted;
     case 'outline':
@@ -76,7 +76,7 @@ function labelColor(variant: ButtonVariant, colors: Palette): string {
 }
 
 const sizeBySize: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 py-2 rounded-lg',
+  sm: 'min-h-11 px-3.5 py-2 rounded-lg',
   md: 'min-h-[44px] px-4 py-2.5 rounded-xl',
   lg: 'min-h-[52px] px-5 py-3.5 rounded-xl',
 };
@@ -188,7 +188,7 @@ export function IconButton({
         backgroundColor: colors.surface,
       }}
       className={cn(
-        'h-10 w-10 items-center justify-center rounded-xl border active:opacity-70',
+        'h-11 w-11 items-center justify-center rounded-xl border active:opacity-70',
         disabled && 'opacity-40',
         className,
       )}
@@ -213,7 +213,8 @@ export function TextButton({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className="flex-row items-center gap-1.5 py-1 active:opacity-60"
+      hitSlop={4}
+      className="min-h-11 flex-row items-center justify-center gap-1.5 px-1 active:opacity-60"
     >
       {icon ? <Ionicons name={icon} size={14} color={colors.accent} /> : null}
       <Text style={{ color: colors.accent }} className="text-xs font-semibold">

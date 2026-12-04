@@ -31,6 +31,7 @@ import { useRoomData } from '@/hooks/useRoomData';
 import { useRoomRealtime } from '@/hooks/useRoomRealtime';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR, TYPE } from '@/theme/type';
 import type {
   LatLng,
   RoomStatus,
@@ -421,8 +422,7 @@ export default function RoomScreen() {
               className="h-1.5 w-1.5 rounded-full"
             />
             <Text
-              style={{ color: colors.ink }}
-              className="text-[11px] font-medium"
+              style={[{ color: colors.ink }, TYPE.label]}
             >
               {mapStatusLabel}
             </Text>
@@ -450,8 +450,7 @@ export default function RoomScreen() {
             >
               <Ionicons name="pin" size={11} color={colors.accent} />
               <Text
-                style={{ color: colors.ink }}
-                className="text-[11px] font-medium tabular-nums"
+                style={[{ color: colors.ink }, TYPE.label, TABULAR]}
               >
                 {pickerCenter.lat.toFixed(5)}, {pickerCenter.lng.toFixed(5)}
               </Text>

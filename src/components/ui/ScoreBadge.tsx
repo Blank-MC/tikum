@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 
 import { cn } from '@/utils/cn';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR } from '@/theme/type';
 
 export function ScoreBadge({
   score,
@@ -33,24 +34,24 @@ export function ScoreBadge({
       style={{ backgroundColor: surface, borderColor: colors.line }}
       className={cn(
         'flex-row items-baseline gap-1 rounded-md border',
-        large ? 'px-2.5 py-1' : 'px-2 py-0.5',
+        large ? 'px-3 py-1' : 'px-2 py-0.5',
         className,
       )}
     >
       <Text
-        style={{ color: tint }}
+        style={[{ color: tint }, TABULAR]}
         className={cn(
-          'font-semibold tabular-nums',
-          large ? 'text-sm' : 'text-[11px]',
+          'font-semibold',
+          large ? 'text-lg leading-6' : 'text-xs',
         )}
       >
-        {normalized}%
+        {normalized}
       </Text>
       <Text
-        style={{ color: colors.muted }}
-        className={large ? 'text-[11px]' : 'text-[10px]'}
+        style={{ color: tint }}
+        className={large ? 'text-[11px] font-medium' : 'text-[10px]'}
       >
-        adil
+        % adil
       </Text>
     </View>
   );

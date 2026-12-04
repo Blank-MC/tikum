@@ -22,6 +22,7 @@ import { queryClient } from '@/lib/queryClient';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useSessionStore } from '@/store/sessionStore';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { TYPE } from '@/theme/type';
 import { getErrorMessage } from '@/utils/errors';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -61,12 +62,12 @@ function BrandLoader({ message }: { message: string }) {
     >
       <Mark size={52} />
       <Text
-        style={{ color: colors.ink }}
-        className="mt-4 text-lg font-semibold"
+        style={[{ color: colors.ink }, TYPE.heading]}
+        className="mt-4"
       >
         Tikum
       </Text>
-      <Text style={{ color: colors.muted }} className="mt-1 text-xs">
+      <Text style={[{ color: colors.muted }, TYPE.small]} className="mt-1">
         {message}
       </Text>
       <ActivityIndicator
@@ -90,12 +91,11 @@ function SetupScreen({ authError }: { authError: string | null }) {
         <Mark size={44} />
         <View>
           <Text
-            style={{ color: colors.ink }}
-            className="text-lg font-semibold"
+            style={[{ color: colors.ink }, TYPE.heading]}
           >
             Tikum
           </Text>
-          <Text style={{ color: colors.muted }} className="text-xs">
+          <Text style={[{ color: colors.muted }, TYPE.label]}>
             Titik kumpul
           </Text>
         </View>
@@ -109,14 +109,14 @@ function SetupScreen({ authError }: { authError: string | null }) {
           <Ionicons name="construct-outline" size={18} color={colors.warning} />
         </View>
         <Text
-          style={{ color: colors.ink }}
-          className="mt-3 text-base font-semibold"
+          style={[{ color: colors.ink }, TYPE.heading]}
+          className="mt-3"
         >
           {title}
         </Text>
         <Text
-          style={{ color: colors.muted }}
-          className="mt-1 text-xs leading-5"
+          style={[{ color: colors.muted }, TYPE.small]}
+          className="mt-1"
         >
           {authError ??
             'Tambahkan kredensial Supabase ke file .env, lalu restart Expo dengan cache bersih.'}

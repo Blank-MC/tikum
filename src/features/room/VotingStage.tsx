@@ -19,6 +19,7 @@ import {
   VENUE_CATEGORY_LABELS,
 } from '@/constants/labels';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR, TYPE } from '@/theme/type';
 import type {
   Participant,
   Room,
@@ -49,12 +50,16 @@ function Stat({ label, value }: { label: string; value: string }) {
 
   return (
     <View className="flex-1">
-      <Text style={{ color: colors.muted }} className="text-[11px]">
+      <Text style={[{ color: colors.muted }, TYPE.label]}>
         {label}
       </Text>
       <Text
-        style={{ color: colors.ink }}
-        className="mt-0.5 text-sm font-semibold tabular-nums"
+        style={[
+          TYPE.small,
+          { color: colors.ink, fontWeight: '600' as const },
+          TABULAR,
+        ]}
+        className="mt-0.5"
       >
         {value}
       </Text>
@@ -99,18 +104,18 @@ export function VotingStage({
       }}
     >
       <View className="px-5">
-        <Text style={{ color: colors.muted }} className="text-xs font-medium">
+        <Text style={[{ color: colors.muted }, TYPE.label]}>
           Rekomendasi
         </Text>
         <Text
-          style={{ color: colors.ink }}
-          className="mt-1 text-[22px] font-semibold leading-7 tracking-tight"
+          style={[{ color: colors.ink }, TYPE.title]}
+          className="mt-1"
         >
           Pilih yang paling adil
         </Text>
         <Text
-          style={{ color: colors.muted }}
-          className="mt-2 text-xs leading-5"
+          style={[{ color: colors.muted }, TYPE.small]}
+          className="mt-2"
         >
           Skor dihitung dari sebaran waktu tempuh semua peserta. Ketuk kartu
           untuk melihat garis rute di peta.
@@ -123,7 +128,7 @@ export function VotingStage({
           <Stat label="Peserta" value={String(participants.length)} />
           <Stat label="Suara masuk" value={String(votes.length)} />
           <View className="flex-1">
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               Mode
             </Text>
             <View className="mt-0.5 flex-row items-center gap-1.5">
@@ -133,8 +138,10 @@ export function VotingStage({
                 color={colors.faint}
               />
               <Text
-                style={{ color: colors.ink }}
-                className="text-sm font-semibold"
+                style={[
+                  TYPE.small,
+                  { color: colors.ink, fontWeight: '600' as const },
+                ]}
               >
                 {TRAVEL_MODE_LABELS[room.travel_mode]}
               </Text>
@@ -146,12 +153,12 @@ export function VotingStage({
       {tallies.length === 0 ? (
         <View className="px-5">
           <Card tone="quiet">
-            <Text style={{ color: colors.ink }} className="text-sm font-semibold">
+            <Text style={[{ color: colors.ink }, TYPE.subheading]}>
               Belum ada venue
             </Text>
             <Text
-              style={{ color: colors.muted }}
-              className="mt-1 text-xs leading-5"
+              style={[{ color: colors.muted }, TYPE.small]}
+              className="mt-1"
             >
               Hasil titik tengah belum tersedia. Minta host menghitung ulang.
             </Text>
@@ -210,8 +217,7 @@ export function VotingStage({
                           {rank}
                         </Text>
                         <Text
-                          style={{ color: colors.muted }}
-                          className="text-[11px]"
+                          style={[{ color: colors.muted }, TYPE.label]}
                         >
                           {VENUE_CATEGORY_LABELS[venue.category]}
                         </Text>
@@ -220,15 +226,15 @@ export function VotingStage({
                     </View>
 
                     <Text
-                      style={{ color: colors.ink }}
-                      className="mt-3 text-lg font-semibold leading-6 tracking-tight"
+                      style={[{ color: colors.ink }, TYPE.heading]}
+                      className="mt-3"
                       numberOfLines={2}
                     >
                       {venue.name}
                     </Text>
                     <Text
-                      style={{ color: colors.muted }}
-                      className="mt-1 text-[11px]"
+                      style={[{ color: colors.muted }, TYPE.label]}
+                      className="mt-1"
                       numberOfLines={1}
                     >
                       {venue.address ??
@@ -242,29 +248,31 @@ export function VotingStage({
                       className="mt-4 flex-row gap-3 border-t pt-3"
                     >
                       <View className="flex-1">
-                        <Text
-                          style={{ color: colors.faint }}
-                          className="text-[11px]"
-                        >
+                        <Text style={[{ color: colors.faint }, TYPE.label]}>
                           Rata-rata
                         </Text>
                         <Text
-                          style={{ color: colors.ink }}
-                          className="mt-0.5 text-sm font-semibold tabular-nums"
+                          style={[
+                            TYPE.small,
+                            { color: colors.ink, fontWeight: '600' as const },
+                            TABULAR,
+                          ]}
+                          className="mt-0.5"
                         >
                           {formatDuration(venue.mean_duration ?? 0)}
                         </Text>
                       </View>
                       <View className="flex-1">
-                        <Text
-                          style={{ color: colors.faint }}
-                          className="text-[11px]"
-                        >
+                        <Text style={[{ color: colors.faint }, TYPE.label]}>
                           Sebaran
                         </Text>
                         <Text
-                          style={{ color: colors.ink }}
-                          className="mt-0.5 text-sm font-semibold tabular-nums"
+                          style={[
+                            TYPE.small,
+                            { color: colors.ink, fontWeight: '600' as const },
+                            TABULAR,
+                          ]}
+                          className="mt-0.5"
                         >
                           ±{Math.round((venue.std_dev ?? 0) * 10) / 10} mnt
                         </Text>
@@ -272,8 +280,8 @@ export function VotingStage({
                     </View>
 
                     <Text
-                      style={{ color: colors.faint }}
-                      className="mt-3 text-[11px]"
+                      style={[{ color: colors.faint }, TYPE.label]}
+                      className="mt-3"
                     >
                       Waktu tempuh
                     </Text>
@@ -294,15 +302,18 @@ export function VotingStage({
                               }}
                             />
                             <Text
-                              style={{ color: colors.muted }}
-                              className="max-w-[70px] text-[11px]"
+                              style={[{ color: colors.muted }, TYPE.label]}
+                              className="max-w-[70px]"
                               numberOfLines={1}
                             >
                               {participant.display_name.split(/\s+/)[0]}
                             </Text>
                             <Text
-                              style={{ color: colors.ink }}
-                              className="text-[11px] font-medium tabular-nums"
+                              style={[
+                                TYPE.label,
+                                { color: colors.ink, fontWeight: '500' as const },
+                                TABULAR,
+                              ]}
                             >
                               {formatDuration(time.duration_minutes)}
                             </Text>
@@ -311,8 +322,7 @@ export function VotingStage({
                       })}
                       {Object.keys(venue.travel_times).length === 0 ? (
                         <Text
-                          style={{ color: colors.faint }}
-                          className="text-[11px]"
+                          style={[{ color: colors.faint }, TYPE.label]}
                         >
                           Belum ada data waktu tempuh.
                         </Text>
@@ -342,8 +352,8 @@ export function VotingStage({
                           ))}
                         </View>
                         <Text
-                          style={{ color: colors.muted }}
-                          className="ml-2 text-[11px]"
+                          style={[{ color: colors.muted }, TYPE.label]}
+                          className="ml-2"
                         >
                           {tally.count > 0
                             ? `${tally.count} suara`
@@ -376,24 +386,37 @@ export function VotingStage({
         </ScrollView>
       )}
 
+      {tallies.length > 1 ? (
+        <View className="flex-row items-center gap-1.5 px-5">
+          <Ionicons
+            name="swap-horizontal-outline"
+            size={13}
+            color={colors.faint}
+          />
+          <Text style={[{ color: colors.faint }, TYPE.label]}>
+            Geser untuk membandingkan {tallies.length} venue
+          </Text>
+        </View>
+      ) : null}
+
       <View className="px-5">
         {leader ? (
           <Card tone="accent" className="gap-3">
             <View className="flex-row items-start justify-between gap-3">
               <View className="flex-1">
-                <Text style={{ color: colors.muted }} className="text-[11px]">
+                <Text style={[{ color: colors.muted }, TYPE.label]}>
                   {leader.count > 0 ? 'Suara terbanyak' : 'Skor tertinggi'}
                 </Text>
                 <Text
-                  style={{ color: colors.ink }}
-                  className="mt-0.5 text-base font-semibold tracking-tight"
+                  style={[{ color: colors.ink }, TYPE.heading]}
+                  className="mt-0.5"
                   numberOfLines={1}
                 >
                   {leader.venue.name}
                 </Text>
                 <Text
-                  style={{ color: colors.muted }}
-                  className="mt-0.5 text-[11px] tabular-nums"
+                  style={[{ color: colors.muted }, TYPE.label, TABULAR]}
+                  className="mt-0.5"
                 >
                   {leader.count} suara ·{' '}
                   {Math.round(leader.venue.fairness_score)}% adil
@@ -412,8 +435,7 @@ export function VotingStage({
                   onPress={() => onFinalize(leader.venue.id)}
                 />
                 <Text
-                  style={{ color: colors.muted }}
-                  className="text-[11px] leading-4"
+                  style={[{ color: colors.muted }, TYPE.label]}
                 >
                   {leader.count > 0
                     ? 'Venue dengan suara terbanyak akan dikunci sebagai lokasi final.'
@@ -422,8 +444,7 @@ export function VotingStage({
               </>
             ) : (
               <Text
-                style={{ color: colors.muted }}
-                className="text-[11px] leading-4"
+                style={[{ color: colors.muted }, TYPE.label]}
               >
                 Host akan mengunci lokasi setelah voting selesai. Suara kamu
                 bisa diganti kapan saja sebelum dikunci.

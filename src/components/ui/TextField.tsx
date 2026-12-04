@@ -81,7 +81,7 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          placeholderTextColor={colors.faint}
+          placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
           cursorColor={colors.accent}
           style={{ color: colors.ink }}

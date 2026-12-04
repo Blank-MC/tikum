@@ -18,6 +18,7 @@ import {
   wazeDirectionsUrl,
 } from '@/services/midpointService';
 import { useTheme } from '@/theme/ThemeProvider';
+import { TABULAR, TYPE } from '@/theme/type';
 import type {
   Participant,
   Room,
@@ -49,12 +50,12 @@ export function FinalStage({
     return (
       <View className="flex-1 px-5 pt-4">
         <Card tone="quiet">
-          <Text style={{ color: colors.ink }} className="text-sm font-semibold">
+          <Text style={[{ color: colors.ink }, TYPE.subheading]}>
             Lokasi final belum tersedia
           </Text>
           <Text
-            style={{ color: colors.muted }}
-            className="mt-1 text-xs leading-5"
+            style={[{ color: colors.muted }, TYPE.small]}
+            className="mt-1"
           >
             Host sudah mengunci room, tetapi detail venue tidak bisa dimuat.
             Minta host membuka ulang room.
@@ -128,8 +129,7 @@ export function FinalStage({
               className="h-1.5 w-1.5 rounded-full"
             />
             <Text
-              style={{ color: colors.success }}
-              className="text-[11px] font-medium"
+              style={[{ color: colors.success }, TYPE.label]}
             >
               Lokasi final
             </Text>
@@ -139,8 +139,8 @@ export function FinalStage({
 
         <View className="flex-row items-start justify-between gap-3">
           <Text
-            style={{ color: colors.ink }}
-            className="flex-1 text-2xl font-semibold leading-8 tracking-tight"
+            style={[{ color: colors.ink }, TYPE.title]}
+            className="flex-1"
           >
             {selectedVenue.name}
           </Text>
@@ -154,11 +154,11 @@ export function FinalStage({
               size={12}
               color={colors.faint}
             />
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               {VENUE_CATEGORY_LABELS[selectedVenue.category]}
             </Text>
           </View>
-          <Text style={{ color: colors.faint }} className="text-[11px]">
+          <Text style={[{ color: colors.faint }, TYPE.label]}>
             ·
           </Text>
           <View className="flex-row items-center gap-1">
@@ -167,7 +167,7 @@ export function FinalStage({
               size={12}
               color={colors.faint}
             />
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               {TRAVEL_MODE_LABELS[room.travel_mode]}
             </Text>
           </View>
@@ -181,8 +181,8 @@ export function FinalStage({
             style={{ marginTop: 2 }}
           />
           <Text
-            style={{ color: colors.muted }}
-            className="flex-1 text-xs leading-5"
+            style={[{ color: colors.muted }, TYPE.small]}
+            className="flex-1"
           >
             {selectedVenue.address ?? 'Alamat detail tidak tersedia di OSM.'}
           </Text>
@@ -193,34 +193,46 @@ export function FinalStage({
           className="flex-row gap-3 border-t pt-3"
         >
           <View className="flex-1">
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               Rata-rata
             </Text>
             <Text
-              style={{ color: colors.ink }}
-              className="mt-0.5 text-sm font-semibold tabular-nums"
+              style={[
+                TYPE.small,
+                { color: colors.ink, fontWeight: '600' as const },
+                TABULAR,
+              ]}
+              className="mt-0.5"
             >
               {formatDuration(selectedVenue.mean_duration ?? 0)}
             </Text>
           </View>
           <View className="flex-1">
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               Sebaran
             </Text>
             <Text
-              style={{ color: colors.ink }}
-              className="mt-0.5 text-sm font-semibold tabular-nums"
+              style={[
+                TYPE.small,
+                { color: colors.ink, fontWeight: '600' as const },
+                TABULAR,
+              ]}
+              className="mt-0.5"
             >
               ±{Math.round((selectedVenue.std_dev ?? 0) * 10) / 10} mnt
             </Text>
           </View>
           <View className="flex-1">
-            <Text style={{ color: colors.muted }} className="text-[11px]">
+            <Text style={[{ color: colors.muted }, TYPE.label]}>
               Suara
             </Text>
             <Text
-              style={{ color: colors.ink }}
-              className="mt-0.5 text-sm font-semibold tabular-nums"
+              style={[
+                TYPE.small,
+                { color: colors.ink, fontWeight: '600' as const },
+                TABULAR,
+              ]}
+              className="mt-0.5"
             >
               {voteCount}
             </Text>
@@ -251,23 +263,25 @@ export function FinalStage({
         />
       </View>
 
-      <Card>
+      <Card tone="plain">
         <Text
-          style={{ color: colors.ink }}
-          className="text-sm font-semibold"
+          style={[{ color: colors.ink }, TYPE.subheading]}
         >
           Perbandingan ETA
         </Text>
         <Text
-          style={{ color: colors.muted }}
-          className="mt-1 text-[11px] leading-4"
+          style={[{ color: colors.muted }, TYPE.label]}
+          className="mt-1"
         >
           Estimasi waktu tempuh tiap peserta ke lokasi final.
         </Text>
 
         <View className="mt-2">
           {etaRows.length === 0 ? (
-            <Text style={{ color: colors.faint }} className="py-3 text-xs">
+            <Text
+              style={[{ color: colors.faint }, TYPE.small]}
+              className="py-3"
+            >
               Data waktu tempuh tidak tersedia.
             </Text>
           ) : (
@@ -296,24 +310,25 @@ export function FinalStage({
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5">
                       <Text
-                        style={{ color: colors.ink }}
-                        className="max-w-[130px] text-xs font-medium"
+                        style={[
+                          TYPE.small,
+                          { color: colors.ink, fontWeight: '500' as const },
+                        ]}
+                        className="max-w-[130px]"
                         numberOfLines={1}
                       >
                         {row.participant.display_name}
                       </Text>
                       {isMe ? (
                         <Text
-                          style={{ color: colors.accent }}
-                          className="text-[10px] font-medium"
+                          style={[{ color: colors.accent }, TYPE.micro]}
                         >
                           Kamu
                         </Text>
                       ) : null}
                       {index === 0 && etaRows.length > 1 ? (
                         <Text
-                          style={{ color: colors.success }}
-                          className="text-[10px] font-medium"
+                          style={[{ color: colors.success }, TYPE.micro]}
                         >
                           Tercepat
                         </Text>
@@ -335,14 +350,16 @@ export function FinalStage({
 
                   <View className="items-end">
                     <Text
-                      style={{ color: colors.ink }}
-                      className="text-xs font-semibold tabular-nums"
+                      style={[
+                        TYPE.small,
+                        { color: colors.ink, fontWeight: '600' as const },
+                        TABULAR,
+                      ]}
                     >
                       {formatDuration(row.duration)}
                     </Text>
                     <Text
-                      style={{ color: colors.faint }}
-                      className="text-[10px] tabular-nums"
+                      style={[{ color: colors.faint }, TYPE.micro, TABULAR]}
                     >
                       {formatDistanceKm(row.distance)}
                     </Text>
@@ -363,12 +380,14 @@ export function FinalStage({
         />
         <View className="flex-1">
           <Text
-            style={{ color: colors.faint }}
-            className="text-[11px] leading-4"
+            style={[{ color: colors.faint }, TYPE.small]}
           >
             Room ini akan hilang otomatis beserta semua lokasi peserta.
           </Text>
-          <Text style={{ color: colors.muted }} className="mt-1 text-[10px]">
+          <Text
+            style={[{ color: colors.muted }, TYPE.micro]}
+            className="mt-1"
+          >
             {formatExpiry(room.expires_at)}
           </Text>
         </View>
