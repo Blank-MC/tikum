@@ -1,6 +1,8 @@
 import { Text, View } from 'react-native';
 
 import { cn } from '@/utils/cn';
+import { useTheme } from '@/theme/ThemeProvider';
+import type { Palette } from '@/theme/palette';
 
 type BadgeVariant = 'success' | 'warning' | 'muted' | 'danger' | 'info';
 
@@ -11,29 +13,44 @@ interface BadgeProps {
   className?: string;
 }
 
-const containerByVariant: Record<BadgeVariant, string> = {
-  success: 'bg-primary/15 border-primary/30',
-  warning: 'bg-amber/15 border-amber/30',
-  muted: 'bg-white/5 border-white/10',
-  danger: 'bg-danger/15 border-danger/30',
-  info: 'bg-info/15 border-info/30',
-};
-
-const textByVariant: Record<BadgeVariant, string> = {
-  success: 'text-primary',
-  warning: 'text-amber',
-  muted: 'text-muted',
-  danger: 'text-danger',
-  info: 'text-info',
-};
-
-const dotByVariant: Record<BadgeVariant, string> = {
-  success: 'bg-primary',
-  warning: 'bg-amber',
-  muted: 'bg-faint',
-  danger: 'bg-danger',
-  info: 'bg-info',
-};
+function toneColors(
+  variant: BadgeVariant,
+  colors: Palette,
+): { background: string; border: string; text: string } {
+  switch (variant) {
+    case 'success':
+      return {
+        background: colors.successSoft,
+        border: colors.line,
+        text: colors.success,
+      };
+    case 'warning':
+      return {
+        background: colors.warningSoft,
+        border: colors.line,
+        text: colors.warning,
+      };
+    case 'danger':
+      return {
+        background: colors.dangerSoft,
+        border: colors.line,
+        text: colors.danger,
+      };
+    case 'info':
+      return {
+        background: colors.surfaceAlt,
+        border: colors.line,
+        text: colors.muted,
+      };
+    case 'muted':
+    default:
+      return {
+        background: colors.surfaceAlt,
+        border: colors.line,
+        text: colors.muted,
+      };
+  }
+}
 
 export function Badge({
   label,
@@ -41,23 +58,27 @@ export function Badge({
   dot = false,
   className,
 }: BadgeProps) {
+  const { colors } = useTheme();
+  const tone = toneColors(variant, colors);
+
   return (
     <View
+      style={{
+        backgroundColor: tone.background,
+        borderColor: tone.border,
+      }}
       className={cn(
-        'flex-row items-center gap-1.5 rounded-full border px-2.5 py-1',
-        containerByVariant[variant],
+        'flex-row items-center gap-1.5 rounded-md border px-2 py-0.5',
         className,
       )}
     >
       {dot ? (
-        <View className={cn('h-1.5 w-1.5 rounded-full', dotByVariant[variant])} />
+        <View
+          className="h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: tone.text }}
+        />
       ) : null}
-      <Text
-        className={cn(
-          'text-[10px] font-bold uppercase tracking-wide',
-          textByVariant[variant],
-        )}
-      >
+      <Text style={{ color: tone.text }} className="text-[11px] font-medium">
         {label}
       </Text>
     </View>

@@ -30,12 +30,12 @@ import {
 import { useRoomData } from '@/hooks/useRoomData';
 import { useRoomRealtime } from '@/hooks/useRoomRealtime';
 import { useSessionStore } from '@/store/sessionStore';
+import { useTheme } from '@/theme/ThemeProvider';
 import type {
   LatLng,
   RoomStatus,
 } from '@/types/database';
 import { hasLocation } from '@/types/database';
-import { cn } from '@/utils/cn';
 import { getErrorMessage } from '@/utils/errors';
 
 if (Platform.OS === 'android') {
@@ -60,6 +60,7 @@ export default function RoomScreen() {
   const userId = useSessionStore((state) => state.userId);
   const displayName = useSessionStore((state) => state.displayName);
   const avatarColor = useSessionStore((state) => state.avatarColor);
+  const { colors, mode } = useTheme();
 
   const { height } = useWindowDimensions();
 
@@ -378,9 +379,16 @@ export default function RoomScreen() {
   }
 
   const mapVenues = room.status === 'gathering' ? [] : venues;
+  const mapStatusLabel = pickerMode
+    ? 'Atur pin manual'
+    : room.status === 'gathering'
+      ? 'Lobby'
+      : room.status === 'voting'
+        ? 'Rekomendasi'
+        : 'Lokasi final';
 
   return (
-    <View className="flex-1 bg-background">
+    <View style={{ backgroundColor: colors.bg }} className="flex-1">
       <RoomHeader room={room} fallbackCode={code} onBack={backOrHome} />
 
       <View style={{ height: mapHeight }} className="relative">
@@ -394,24 +402,29 @@ export default function RoomScreen() {
           onVenuePress={
             room.status === 'voting' ? setHighlightSelection : undefined
           }
+          palette={colors}
+          mode={mode}
         />
 
         <View className="absolute left-4 top-3">
-          <View className="flex-row items-center gap-1.5 rounded-full border border-white/10 bg-background/90 px-2.5 py-1">
+          <View
+            style={{
+              backgroundColor: colors.overlay,
+              borderColor: colors.line,
+            }}
+            className="flex-row items-center gap-1.5 rounded-lg border px-2.5 py-1"
+          >
             <View
-              className={cn(
-                'h-1.5 w-1.5 rounded-full',
-                pickerMode ? 'bg-amber' : 'bg-primary',
-              )}
+              style={{
+                backgroundColor: pickerMode ? colors.warning : colors.accent,
+              }}
+              className="h-1.5 w-1.5 rounded-full"
             />
-            <Text className="text-[9px] font-bold uppercase tracking-wide text-ink">
-              {pickerMode
-                ? 'Atur pin manual'
-                : room.status === 'gathering'
-                  ? 'Live lobby'
-                  : room.status === 'voting'
-                    ? 'Peta rekomendasi'
-                    : 'Lokasi final'}
+            <Text
+              style={{ color: colors.ink }}
+              className="text-[11px] font-medium"
+            >
+              {mapStatusLabel}
             </Text>
           </View>
         </View>
@@ -428,9 +441,18 @@ export default function RoomScreen() {
 
         {pickerMode && pickerCenter ? (
           <View className="absolute bottom-7 left-4 right-4 flex-row items-center justify-center">
-            <View className="flex-row items-center gap-1.5 rounded-full border border-amber/30 bg-background/95 px-3 py-1.5">
-              <Ionicons name="pin" size={11} color="#F59E0B" />
-              <Text className="text-[10px] font-bold text-ink">
+            <View
+              style={{
+                backgroundColor: colors.overlay,
+                borderColor: colors.accentBorder,
+              }}
+              className="flex-row items-center gap-1.5 rounded-lg border px-2.5 py-1.5"
+            >
+              <Ionicons name="pin" size={11} color={colors.accent} />
+              <Text
+                style={{ color: colors.ink }}
+                className="text-[11px] font-medium tabular-nums"
+              >
                 {pickerCenter.lat.toFixed(5)}, {pickerCenter.lng.toFixed(5)}
               </Text>
             </View>
@@ -438,7 +460,10 @@ export default function RoomScreen() {
         ) : null}
       </View>
 
-      <View className="flex-1 -mt-5 overflow-hidden rounded-t-3xl border-t border-white/10 bg-background">
+      <View
+        style={{ backgroundColor: colors.bg, borderColor: colors.line }}
+        className="flex-1 -mt-4 overflow-hidden rounded-t-2xl border-t"
+      >
         {room.status === 'gathering' ? (
           <LobbyStage
             room={room}

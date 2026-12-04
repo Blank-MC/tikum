@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "tikum",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0F172A",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F4F0E7",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -20,7 +20,7 @@
     "android": {
       "package": "com.tikum.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0F172A"
+        "backgroundColor": "#F4F0E7"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
@@ -38,7 +38,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F172A"
+          "backgroundColor": "#F4F0E7",
+          "dark": {
+            "backgroundColor": "#14120F"
+          }
         }
       ],
       "expo-asset",

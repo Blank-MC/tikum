@@ -10,6 +10,8 @@ import {
 
 import { cn } from '@/utils/cn';
 import type { IoniconName } from '@/components/ui/icon';
+import { useTheme } from '@/theme/ThemeProvider';
+import type { Palette } from '@/theme/palette';
 
 type ButtonVariant =
   | 'primary'
@@ -36,43 +38,53 @@ interface ButtonProps {
   testID?: PressableProps['testID'];
 }
 
-const containerByVariant: Record<ButtonVariant, string> = {
-  primary: 'bg-primary border border-primary',
-  secondary: 'bg-surface border border-line',
-  ghost: 'bg-transparent border border-transparent',
-  amber: 'bg-amber border border-amber',
-  danger: 'bg-danger border border-danger',
-  outline: 'bg-transparent border border-primary',
-};
+function containerColors(
+  variant: ButtonVariant,
+  colors: Palette,
+): { backgroundColor: string; borderColor: string } {
+  switch (variant) {
+    case 'primary':
+    case 'amber':
+      return { backgroundColor: colors.accent, borderColor: colors.accent };
+    case 'danger':
+      return { backgroundColor: colors.danger, borderColor: colors.danger };
+    case 'secondary':
+      return { backgroundColor: colors.surfaceAlt, borderColor: colors.line };
+    case 'outline':
+      return { backgroundColor: 'transparent', borderColor: colors.accentBorder };
+    case 'ghost':
+    default:
+      return { backgroundColor: 'transparent', borderColor: 'transparent' };
+  }
+}
 
-const labelByVariant: Record<ButtonVariant, string> = {
-  primary: 'text-slate-950',
-  secondary: 'text-ink',
-  ghost: 'text-muted',
-  amber: 'text-slate-950',
-  danger: 'text-white',
-  outline: 'text-primary',
-};
+function labelColor(variant: ButtonVariant, colors: Palette): string {
+  switch (variant) {
+    case 'primary':
+    case 'amber':
+      return colors.accentInk;
+    case 'danger':
+      return '#FFFDF8';
+    case 'ghost':
+      return colors.muted;
+    case 'outline':
+      return colors.accent;
+    case 'secondary':
+    default:
+      return colors.ink;
+  }
+}
 
 const sizeBySize: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3 py-2 rounded-xl',
-  md: 'min-h-12 px-4 py-3 rounded-2xl',
-  lg: 'min-h-14 px-5 py-4 rounded-2xl',
+  sm: 'min-h-9 px-3 py-2 rounded-lg',
+  md: 'min-h-[44px] px-4 py-2.5 rounded-xl',
+  lg: 'min-h-[52px] px-5 py-3.5 rounded-xl',
 };
 
 const textBySize: Record<ButtonSize, string> = {
   sm: 'text-xs',
   md: 'text-sm',
   lg: 'text-base',
-};
-
-const spinnerColor: Record<ButtonVariant, string> = {
-  primary: '#0F172A',
-  secondary: '#F8FAFC',
-  ghost: '#94A3B8',
-  amber: '#0F172A',
-  danger: '#FFFFFF',
-  outline: '#10B981',
 };
 
 export function Button({
@@ -89,7 +101,9 @@ export function Button({
   accessibilityHint,
   testID,
 }: ButtonProps) {
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
+  const tint = labelColor(variant, colors);
 
   const handlePress = () => {
     if (isDisabled) return;
@@ -100,8 +114,8 @@ export function Button({
   const iconElement = icon ? (
     <Ionicons
       name={icon}
-      size={size === 'sm' ? 14 : size === 'lg' ? 20 : 17}
-      color={spinnerColor[variant]}
+      size={size === 'sm' ? 15 : size === 'lg' ? 19 : 17}
+      color={tint}
     />
   ) : null;
 
@@ -113,9 +127,9 @@ export function Button({
       testID={testID}
       onPress={handlePress}
       disabled={isDisabled}
+      style={containerColors(variant, colors)}
       className={cn(
-        'flex-row items-center justify-center gap-2 active:opacity-80',
-        containerByVariant[variant],
+        'flex-row items-center justify-center gap-2 border active:opacity-80',
         sizeBySize[size],
         fullWidth && 'w-full',
         isDisabled && 'opacity-45',
@@ -123,14 +137,14 @@ export function Button({
       )}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={spinnerColor[variant]} />
+        <ActivityIndicator size="small" color={tint} />
       ) : (
         <>
           {icon && iconPosition === 'left' ? iconElement : null}
           <Text
+            style={{ color: tint }}
             className={cn(
-              'font-bold tracking-tight',
-              labelByVariant[variant],
+              'font-semibold tracking-tight',
               textBySize[size],
             )}
             numberOfLines={1}
@@ -157,6 +171,8 @@ export function IconButton({
   disabled?: boolean;
   className?: string;
 }) {
+  const { colors } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -167,13 +183,17 @@ export function IconButton({
         onPress();
       }}
       disabled={disabled}
+      style={{
+        borderColor: colors.line,
+        backgroundColor: colors.surface,
+      }}
       className={cn(
-        'h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-surface/95 active:opacity-70',
+        'h-10 w-10 items-center justify-center rounded-xl border active:opacity-70',
         disabled && 'opacity-40',
         className,
       )}
     >
-      <Ionicons name={icon} size={18} color="#F8FAFC" />
+      <Ionicons name={icon} size={18} color={colors.ink} />
     </Pressable>
   );
 }
@@ -187,26 +207,30 @@ export function TextButton({
   onPress: () => void;
   icon?: IoniconName;
 }) {
+  const { colors } = useTheme();
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       className="flex-row items-center gap-1.5 py-1 active:opacity-60"
     >
-      {icon ? <Ionicons name={icon} size={14} color="#10B981" /> : null}
-      <Text className="text-xs font-bold text-primary">{label}</Text>
+      {icon ? <Ionicons name={icon} size={14} color={colors.accent} /> : null}
+      <Text style={{ color: colors.accent }} className="text-xs font-semibold">
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
 /** Small dot used to signal live state. */
 export function LiveDot({ live = true }: { live?: boolean }) {
+  const { colors } = useTheme();
+
   return (
     <View
-      className={cn(
-        'h-2 w-2 rounded-full',
-        live ? 'bg-primary' : 'bg-faint',
-      )}
+      className="h-1.5 w-1.5 rounded-full"
+      style={{ backgroundColor: live ? colors.success : colors.faint }}
     />
   );
 }

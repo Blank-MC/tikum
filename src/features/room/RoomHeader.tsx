@@ -7,6 +7,7 @@ import * as Linking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/ui/Button';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { Room } from '@/types/database';
 
 export function RoomHeader({
@@ -19,6 +20,7 @@ export function RoomHeader({
   onBack: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [copied, setCopied] = useState(false);
 
   const code = room?.code ?? fallbackCode;
@@ -43,8 +45,12 @@ export function RoomHeader({
 
   return (
     <View
-      className="border-b border-white/5 bg-background px-4 pb-3"
-      style={{ paddingTop: insets.top + 8 }}
+      style={{
+        paddingTop: insets.top + 8,
+        backgroundColor: colors.bg,
+        borderColor: colors.line,
+      }}
+      className="border-b px-4 pb-3"
     >
       <View className="flex-row items-center gap-2">
         <IconButton
@@ -55,7 +61,8 @@ export function RoomHeader({
 
         <View className="flex-1 px-1">
           <Text
-            className="text-[15px] font-extrabold tracking-tight text-ink"
+            style={{ color: colors.ink }}
+            className="text-[15px] font-semibold tracking-tight"
             numberOfLines={1}
           >
             {title}
@@ -65,18 +72,21 @@ export function RoomHeader({
             accessibilityRole="button"
             accessibilityLabel={`Salin kode room ${code}`}
             onPress={() => void copyCode()}
-            className="mt-0.5 flex-row items-center gap-1.5 self-start rounded-full bg-primary/10 px-2 py-0.5 active:opacity-60"
+            className="mt-0.5 flex-row items-center gap-1.5 self-start py-0.5 active:opacity-60"
           >
-            <Text className="text-[11px] font-black tracking-[0.28em] text-primary">
+            <Text
+              style={{ color: colors.muted }}
+              className="text-[11px] font-medium tracking-[0.18em] tabular-nums"
+            >
               {code}
             </Text>
             <Ionicons
               name={copied ? 'checkmark' : 'copy-outline'}
-              size={10}
-              color="#10B981"
+              size={11}
+              color={copied ? colors.success : colors.faint}
             />
             {copied ? (
-              <Text className="text-[9px] font-bold text-primary">
+              <Text style={{ color: colors.success }} className="text-[10px]">
                 Tersalin
               </Text>
             ) : null}

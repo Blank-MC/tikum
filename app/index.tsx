@@ -3,6 +3,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -14,8 +15,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Crosshair } from '@/components/ui/Crosshair';
 import { PillSelector } from '@/components/ui/PillSelector';
 import { TextField } from '@/components/ui/TextField';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import {
   ROOM_CATEGORY_OPTIONS,
   TRAVEL_MODE_OPTIONS,
@@ -25,20 +28,22 @@ import {
   useJoinRoomMutation,
 } from '@/hooks/useRoomMutations';
 import { useSessionStore } from '@/store/sessionStore';
+import { useTheme } from '@/theme/ThemeProvider';
 import type { RoomCategory, TravelMode } from '@/types/database';
 import { getErrorMessage } from '@/utils/errors';
 
-const FIELD_LABEL_CLASS =
-  'text-[11px] font-bold uppercase tracking-[0.14em] text-muted';
+type Mode = 'create' | 'join';
 
 export default function HomeScreen() {
+  const { colors } = useTheme();
   const persistedName = useSessionStore((state) => state.displayName);
   const avatarColor = useSessionStore((state) => state.avatarColor);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
 
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const name = nameDraft ?? persistedName;
-  const [title, setTitle] = useState('Nongkrong Weekend');
+  const [mode, setMode] = useState<Mode>('create');
+  const [title, setTitle] = useState('Nongkrong weekend');
   const [category, setCategory] = useState<RoomCategory>('cafe');
   const [travelMode, setTravelMode] = useState<TravelMode>('driving');
   const [code, setCode] = useState('');
@@ -126,7 +131,11 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+    <SafeAreaView
+      style={{ backgroundColor: colors.bg }}
+      className="flex-1"
+      edges={['top', 'bottom']}
+    >
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -135,94 +144,77 @@ export default function HomeScreen() {
           className="flex-1"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 36 }}
+          contentContainerStyle={{ paddingBottom: 40 }}
         >
           <View className="px-5 pt-3">
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-2.5">
-                <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary">
-                  <Text className="text-lg font-black text-slate-950">T</Text>
-                </View>
-                <View>
-                  <Text className="text-lg font-black tracking-tight text-ink">
-                    Tikum
+                <View
+                  style={{ backgroundColor: colors.accent }}
+                  className="h-7 w-7 items-center justify-center rounded-md"
+                >
+                  <Text
+                    style={{ color: colors.accentInk }}
+                    className="text-sm font-semibold"
+                  >
+                    T
                   </Text>
-                  <Text className="text-[9px] font-bold uppercase tracking-[0.28em] text-faint">
-                    Titik Kumpul
-                  </Text>
                 </View>
+                <Text
+                  style={{ color: colors.ink }}
+                  className="text-base font-semibold tracking-tight"
+                >
+                  Tikum
+                </Text>
               </View>
 
-              <View className="flex-row items-center gap-1.5 rounded-full border border-white/10 bg-surface px-2.5 py-1">
-                <View className="h-1.5 w-1.5 rounded-full bg-primary" />
-                <Text className="text-[10px] font-bold text-muted">
-                  Mode tamu
+              <ThemeToggle />
+            </View>
+
+            <View className="mt-8 flex-row items-start justify-between gap-4">
+              <View className="flex-1">
+                <Text
+                  style={{ color: colors.muted }}
+                  className="text-xs font-medium"
+                >
+                  Titik kumpul
                 </Text>
+                <Text
+                  style={{ color: colors.ink }}
+                  className="mt-1 text-[30px] font-semibold leading-9 tracking-tight"
+                >
+                  Ketemu di tengah, adil buat semua.
+                </Text>
+              </View>
+              <View style={{ marginTop: 18 }}>
+                <Crosshair size={26} color={colors.accent} opacity={0.65} />
               </View>
             </View>
 
-            <View className="mt-8">
-              <Text className="text-[34px] font-black leading-[40px] tracking-tight text-ink">
-                Ketemu di tengah.
-              </Text>
-              <Text className="text-[34px] font-black leading-[40px] tracking-tight text-primary">
-                Adil buat semua.
-              </Text>
-              <Text className="mt-3 max-w-[330px] text-sm leading-6 text-muted">
-                Bagikan lokasi, biarkan Tikum menghitung waktu tempuh semua
-                orang, lalu voting venue yang paling adil.
-              </Text>
-            </View>
+            <Text
+              style={{ color: colors.muted }}
+              className="mt-3 max-w-[340px] text-sm leading-6"
+            >
+              Bagikan lokasi. Tikum membandingkan waktu tempuh tiap orang, lalu
+              memilih tempat yang paling seimbang.
+            </Text>
 
-            <View className="mt-5 flex-row flex-wrap gap-2">
-              <View className="flex-row items-center gap-1.5 rounded-full border border-white/5 bg-surfaceAlt px-3 py-1.5">
-                <Ionicons name="people-outline" size={12} color="#10B981" />
-                <Text className="text-[10px] font-bold text-muted">
-                  Live bareng
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1.5 rounded-full border border-white/5 bg-surfaceAlt px-3 py-1.5">
-                <Ionicons
-                  name="git-compare-outline"
-                  size={12}
-                  color="#F59E0B"
-                />
-                <Text className="text-[10px] font-bold text-muted">
-                  Adil by waktu
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1.5 rounded-full border border-white/5 bg-surfaceAlt px-3 py-1.5">
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={12}
-                  color="#38BDF8"
-                />
-                <Text className="text-[10px] font-bold text-muted">
-                  Privasi 24 jam
-                </Text>
-              </View>
-            </View>
-
-            <Card tone="quiet" className="mt-7 gap-3">
-              <View className="flex-row items-center justify-between">
-                <Text className={FIELD_LABEL_CLASS}>Nama tampilan</Text>
-                <View className="flex-row items-center gap-1">
-                  <Ionicons name="phone-portrait-outline" size={10} color="#64748B" />
-                  <Text className="text-[9px] font-semibold text-faint">
-                    Tersimpan di perangkat
-                  </Text>
-                </View>
-              </View>
-
-              <View className="flex-row items-center gap-3">
+            <View className="mt-6">
+              <Text
+                style={{ color: colors.muted }}
+                className="text-xs font-medium"
+              >
+                Nama kamu
+              </Text>
+              <View className="mt-2 flex-row items-center gap-3">
                 <Avatar
                   name={name.trim() || 'Kamu'}
                   color={avatarColor}
-                  size="lg"
+                  size="md"
                 />
                 <TextField
                   containerClassName="flex-1"
-                  placeholder="Nama kamu"
+                  placeholder="Nama tampilan"
                   value={name}
                   onChangeText={(value) => setNameDraft(value.slice(0, 40))}
                   onBlur={() => {
@@ -236,134 +228,148 @@ export default function HomeScreen() {
                   autoCapitalize="words"
                   autoCorrect={false}
                   returnKeyType="done"
-                  icon="person-outline"
+                  hint="Tersimpan di perangkat ini"
                 />
               </View>
-            </Card>
-
-            <Card tone="default" className="mt-4 gap-4">
-              <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary/15">
-                  <Ionicons name="add" size={22} color="#10B981" />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-base font-extrabold tracking-tight text-ink">
-                    Buat room baru
-                  </Text>
-                  <Text className="text-[11px] leading-4 text-muted">
-                    Panggil teman, bagikan kode, cari titik tengah.
-                  </Text>
-                </View>
-              </View>
-
-              <TextField
-                label="Nama room"
-                placeholder="Nongkrong Weekend"
-                value={title}
-                onChangeText={(value) => setTitle(value.slice(0, 80))}
-                maxLength={80}
-                icon="chatbubble-ellipses-outline"
-                returnKeyType="next"
-              />
-
-              <View className="gap-2">
-                <Text className={FIELD_LABEL_CLASS}>Mau nongkrong di mana?</Text>
-                <PillSelector
-                  options={ROOM_CATEGORY_OPTIONS}
-                  value={category}
-                  onChange={setCategory}
-                  disabled={busy}
-                />
-              </View>
-
-              <View className="gap-2">
-                <Text className={FIELD_LABEL_CLASS}>Cara sampai</Text>
-                <PillSelector
-                  options={TRAVEL_MODE_OPTIONS}
-                  value={travelMode}
-                  onChange={setTravelMode}
-                  disabled={busy}
-                />
-              </View>
-
-              <Button
-                label="Buat & bagikan kode"
-                icon="arrow-forward"
-                loading={createMutation.isPending}
-                disabled={busy}
-                onPress={handleCreate}
-              />
-            </Card>
-
-            <View className="my-5 flex-row items-center gap-3">
-              <View className="h-px flex-1 bg-white/10" />
-              <Text className="text-[9px] font-bold uppercase tracking-[0.22em] text-faint">
-                atau gabung
-              </Text>
-              <View className="h-px flex-1 bg-white/10" />
             </View>
 
-            <Card tone="quiet" className="gap-4">
-              <View className="flex-row items-center gap-3">
-                <View className="h-10 w-10 items-center justify-center rounded-2xl bg-amber/15">
-                  <Ionicons name="key-outline" size={19} color="#F59E0B" />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-base font-extrabold tracking-tight text-ink">
-                    Gabung room
+            <View
+              style={{
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.line,
+              }}
+              className="mt-6 flex-row rounded-lg border p-1"
+            >
+              {(
+                [
+                  { key: 'create', label: 'Buat room' },
+                  { key: 'join', label: 'Gabung' },
+                ] as const
+              ).map((tab) => {
+                const selected = mode === tab.key;
+                return (
+                  <Pressable
+                    key={tab.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setMode(tab.key)}
+                    style={{
+                      backgroundColor: selected ? colors.surface : 'transparent',
+                      borderColor: selected ? colors.line : 'transparent',
+                    }}
+                    className="flex-1 items-center rounded-md border py-2 active:opacity-70"
+                  >
+                    <Text
+                      style={{ color: selected ? colors.ink : colors.muted }}
+                      className={
+                        selected
+                          ? 'text-sm font-semibold'
+                          : 'text-sm font-medium'
+                      }
+                    >
+                      {tab.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {mode === 'create' ? (
+              <Card className="mt-3 gap-4">
+                <TextField
+                  label="Nama room"
+                  placeholder="Nongkrong weekend"
+                  value={title}
+                  onChangeText={(value) => setTitle(value.slice(0, 80))}
+                  maxLength={80}
+                  returnKeyType="next"
+                />
+
+                <View className="gap-2">
+                  <Text
+                    style={{ color: colors.muted }}
+                    className="text-xs font-medium"
+                  >
+                    Mau ke mana
                   </Text>
-                  <Text className="text-[11px] leading-4 text-muted">
-                    Masukkan kode 6 karakter dari host.
-                  </Text>
+                  <PillSelector
+                    options={ROOM_CATEGORY_OPTIONS}
+                    value={category}
+                    onChange={setCategory}
+                    disabled={busy}
+                  />
                 </View>
-              </View>
 
-              <TextField
-                placeholder="ABC123"
-                value={code}
-                onChangeText={(value) =>
-                  setCode(
-                    value
-                      .toUpperCase()
-                      .replace(/[^A-Z0-9]/g, '')
-                      .slice(0, 6),
-                  )
-                }
-                maxLength={6}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                icon="enter-outline"
-                inputClassName="text-center text-lg font-black tracking-[0.35em]"
-                hint="Contoh: A7K2QX"
-              />
+                <View className="gap-2">
+                  <Text
+                    style={{ color: colors.muted }}
+                    className="text-xs font-medium"
+                  >
+                    Cara sampai
+                  </Text>
+                  <PillSelector
+                    options={TRAVEL_MODE_OPTIONS}
+                    value={travelMode}
+                    onChange={setTravelMode}
+                    disabled={busy}
+                  />
+                </View>
 
-              <Button
-                label="Gabung room"
-                icon="log-in-outline"
-                variant="secondary"
-                loading={joinMutation.isPending}
-                disabled={busy}
-                onPress={handleJoin}
-              />
-            </Card>
+                <Button
+                  label="Buat room"
+                  icon="arrow-forward"
+                  iconPosition="right"
+                  loading={createMutation.isPending}
+                  disabled={busy}
+                  onPress={handleCreate}
+                />
+              </Card>
+            ) : (
+              <Card className="mt-3 gap-4">
+                <TextField
+                  label="Kode room"
+                  placeholder="ABC123"
+                  value={code}
+                  onChangeText={(value) =>
+                    setCode(
+                      value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]/g, '')
+                        .slice(0, 6),
+                    )
+                  }
+                  maxLength={6}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  inputClassName="text-center text-lg font-semibold tracking-[0.3em]"
+                  hint="6 huruf atau angka dari host"
+                />
 
-            <View className="mt-7 flex-row items-start gap-2 rounded-2xl bg-white/[0.03] px-3 py-3">
+                <Button
+                  label="Gabung room"
+                  icon="log-in-outline"
+                  loading={joinMutation.isPending}
+                  disabled={busy}
+                  onPress={handleJoin}
+                />
+              </Card>
+            )}
+
+            <View className="mt-6 flex-row items-start gap-2 px-1">
               <Ionicons
                 name="lock-closed-outline"
-                size={13}
-                color="#64748B"
-                style={{ marginTop: 1 }}
+                size={12}
+                color={colors.faint}
+                style={{ marginTop: 2 }}
               />
-              <Text className="flex-1 text-[11px] leading-5 text-faint">
-                Lokasi hanya terlihat oleh peserta room dan otomatis
-                kedaluwarsa dalam 24 jam. Tanpa Google Maps API key —
-                memakai OpenStreetMap, OSRM, dan Overpass.
+              <Text
+                style={{ color: colors.faint }}
+                className="flex-1 text-[11px] leading-5"
+              >
+                Lokasi hanya terlihat oleh peserta room dan otomatis hilang
+                dalam 24 jam.
               </Text>
             </View>
-
-            <Text className="mt-5 text-center text-[9px] font-semibold uppercase tracking-[0.18em] text-faint">
-              Tikum v1.0 · Titik Kumpul Adil
-            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

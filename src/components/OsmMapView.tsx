@@ -18,6 +18,7 @@ import type { LatLng, Participant, VenueCandidate } from '@/types/database';
 import { hasLocation } from '@/types/database';
 import { contrastText, initialsOf } from '@/utils/color';
 import { defaultMapRegion } from '@/utils/geo';
+import type { Palette, ResolvedTheme } from '@/theme/palette';
 
 const OSM_TILE_URL =
   process.env.EXPO_PUBLIC_OSM_TILE_URL ??
@@ -44,6 +45,8 @@ interface OsmMapViewProps {
   pickerCenter?: LatLng | null;
   onPickerCenterChange?: (point: LatLng) => void;
   onVenuePress?: (venueId: string) => void;
+  palette: Palette;
+  mode: ResolvedTheme;
 }
 
 type MapStatus = 'loading' | 'ready' | 'error';
@@ -60,9 +63,14 @@ const WebView = NativeWebView as unknown as ComponentType<
   WebViewProps & { ref?: Ref<MapWebViewHandle> }
 >;
 
-function buildLeafletHtml(viewport: MapViewport): string {
+function buildLeafletHtml(
+  viewport: MapViewport,
+  palette: Palette,
+  mode: ResolvedTheme,
+): string {
   const initialView = JSON.stringify(viewport).replace(/</g, '\\u003c');
   const tileUrl = JSON.stringify(OSM_TILE_URL).replace(/</g, '\\u003c');
+  const warningInk = contrastText(palette.warning);
 
   return `<!DOCTYPE html>
 <html>
@@ -72,30 +80,32 @@ function buildLeafletHtml(viewport: MapViewport): string {
 <link rel="stylesheet" href="${LEAFLET_CSS}" crossorigin="anonymous" />
 <script src="${LEAFLET_JS}" crossorigin="anonymous"></script>
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #1E293B; overflow: hidden; }
-  #map { position: absolute; inset: 0; background: #1E293B; }
-  .leaflet-container { background: #1E293B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  html, body { margin: 0; padding: 0; height: 100%; background: ${palette.mapBg}; overflow: hidden; }
+  #map { position: absolute; inset: 0; background: ${palette.mapBg}; }
+  .leaflet-container { background: ${palette.mapBg}; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .leaflet-tile-pane { filter: ${palette.mapTileFilter}; }
   .leaflet-marker-icon.tikum-icon { background: transparent; border: 0; }
   .pin-wrap { display: flex; flex-direction: column; align-items: center; width: 72px; }
   .pin {
-    width: 40px; height: 40px; border-radius: 9999px; box-sizing: border-box;
-    border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+    width: 34px; height: 34px; border-radius: 9999px; box-sizing: border-box;
+    border: 2px solid ${palette.mapPinBorder}; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
   }
-  .pin.venue { background: #10B981; color: #020617; }
-  .pin.venue.hi { background: #F59E0B; border-color: #F59E0B; }
-  .pin.person { border-color: #0F172A; }
-  .pin span { font-size: 14px; font-weight: 800; line-height: 1; }
+  .pin.venue { background: ${palette.accent}; color: ${palette.accentInk}; }
+  .pin.venue.hi { background: ${palette.warning}; color: ${warningInk}; border-color: ${palette.warning}; }
+  .pin.person { border-color: ${palette.mapPinBorder}; }
+  .pin span { font-size: 12px; font-weight: 600; line-height: 1; }
   .tag {
-    margin-top: 4px; background: rgba(15, 23, 42, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 9999px;
-    padding: 1px 6px; font-size: 9px; font-weight: 800; color: #10B981; white-space: nowrap;
+    margin-top: 3px; background: ${palette.overlay};
+    border: 1px solid ${palette.line}; border-radius: 4px;
+    padding: 1px 5px; font-size: 9px; font-weight: 600; color: ${palette.accent}; white-space: nowrap;
   }
-  .tag.name { color: #E2E8F0; font-weight: 700; max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+  .tag.name { color: ${palette.ink}; font-weight: 500; max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
   .boot-err {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    text-align: center; padding: 24px; color: #94A3B8; font-size: 12px; font-weight: 600; line-height: 1.6;
+    text-align: center; padding: 24px; color: ${palette.muted}; font-size: 12px; font-weight: 500; line-height: 1.6;
   }
+  .leaflet-control-attribution { display: none; }
 </style>
 </head>
 <body>
@@ -104,6 +114,7 @@ function buildLeafletHtml(viewport: MapViewport): string {
 (function () {
   var TILE_URL = ${tileUrl};
   var INIT = ${initialView};
+  var ACCENT = ${JSON.stringify(palette.accent)};
   var mapEl = document.getElementById('map');
 
   function post(payload) {
@@ -151,7 +162,7 @@ function buildLeafletHtml(viewport: MapViewport): string {
       '</div>' +
       '<div class="tag name">' + escapeHtml(person.label) + '</div>' +
       '</div>';
-    return L.divIcon({ html: html, className: 'tikum-icon', iconSize: [72, 64], iconAnchor: [36, 20] });
+    return L.divIcon({ html: html, className: 'tikum-icon', iconSize: [72, 58], iconAnchor: [36, 17] });
   }
 
   function venueIcon(venue) {
@@ -162,7 +173,7 @@ function buildLeafletHtml(viewport: MapViewport): string {
       '</div>' +
       '<div class="tag">' + escapeHtml(venue.score) + '%</div>' +
       '</div>';
-    return L.divIcon({ html: html, className: 'tikum-icon', iconSize: [72, 64], iconAnchor: [36, 20] });
+    return L.divIcon({ html: html, className: 'tikum-icon', iconSize: [72, 58], iconAnchor: [36, 17] });
   }
 
   function clearVenues() {
@@ -262,10 +273,10 @@ function buildLeafletHtml(viewport: MapViewport): string {
             L.polyline(
               [[from.lat, from.lng], [highlighted.lat, highlighted.lng]],
               {
-                color: '#10B981',
-                weight: 2,
+                color: ACCENT,
+                weight: 1.5,
                 opacity: 0.55,
-                dashArray: '6 6',
+                dashArray: '5 6',
                 interactive: false,
               }
             ).addTo(lines);
@@ -321,6 +332,8 @@ export function OsmMapView({
   pickerCenter = null,
   onPickerCenterChange,
   onVenuePress,
+  palette,
+  mode,
 }: OsmMapViewProps) {
   const webRef = useRef<MapWebViewHandle | null>(null);
   const previousPickerModeRef = useRef(false);
@@ -344,7 +357,10 @@ export function OsmMapView({
     return defaultMapRegion();
   });
 
-  const html = useMemo(() => buildLeafletHtml(initialViewport), [initialViewport]);
+  const html = useMemo(
+    () => buildLeafletHtml(initialViewport, palette, mode),
+    [initialViewport, palette, mode],
+  );
 
   const payload = useMemo(
     () => ({
@@ -481,7 +497,10 @@ export function OsmMapView({
   );
 
   return (
-    <View className="flex-1 overflow-hidden bg-surfaceAlt">
+    <View
+      style={{ backgroundColor: palette.mapBg }}
+      className="flex-1 overflow-hidden"
+    >
       <WebView
         ref={webRef}
         style={StyleSheet.absoluteFill}
@@ -509,8 +528,14 @@ export function OsmMapView({
           pointerEvents="none"
           className="absolute inset-0 items-center justify-center"
         >
-          <View className="rounded-full border border-white/10 bg-background/90 px-3 py-1.5">
-            <Text className="text-[10px] font-bold text-muted">
+          <View
+            style={{
+              backgroundColor: palette.overlay,
+              borderColor: palette.line,
+            }}
+            className="rounded-md border px-3 py-1.5"
+          >
+            <Text style={{ color: palette.muted }} className="text-[11px]">
               Memuat peta...
             </Text>
           </View>
@@ -519,11 +544,23 @@ export function OsmMapView({
 
       {status === 'error' ? (
         <View className="absolute inset-0 items-center justify-center px-8">
-          <View className="rounded-2xl border border-white/10 bg-background/95 px-4 py-3">
-            <Text className="text-center text-[11px] font-bold text-ink">
+          <View
+            style={{
+              backgroundColor: palette.surface,
+              borderColor: palette.line,
+            }}
+            className="rounded-xl border px-4 py-3"
+          >
+            <Text
+              style={{ color: palette.ink }}
+              className="text-center text-xs font-semibold"
+            >
               Peta gagal dimuat
             </Text>
-            <Text className="mt-1 text-center text-[10px] leading-4 text-muted">
+            <Text
+              style={{ color: palette.muted }}
+              className="mt-1 text-center text-[11px] leading-4"
+            >
               Periksa koneksi internet, lalu buka ulang layar ini.
             </Text>
           </View>
@@ -537,19 +574,30 @@ export function OsmMapView({
         >
           <View className="items-center">
             <View
-              className="h-14 w-14 items-center justify-center rounded-full border-2 border-primary bg-background/40"
+              className="h-12 w-12 items-center justify-center rounded-full border"
               style={{
-                shadowColor: '#10B981',
-                shadowOpacity: 0.45,
-                shadowRadius: 8,
+                borderColor: palette.accent,
+                backgroundColor: palette.overlay,
+                shadowColor: palette.accent,
+                shadowOpacity: 0.3,
+                shadowRadius: 6,
                 shadowOffset: { width: 0, height: 0 },
-                elevation: 6,
+                elevation: 4,
               }}
             >
-              <View className="h-2.5 w-2.5 rounded-full bg-primary" />
+              <View
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: palette.accent }}
+              />
             </View>
-            <View className="mt-3 rounded-full border border-white/10 bg-background/95 px-3 py-1">
-              <Text className="text-[10px] font-bold text-ink">
+            <View
+              style={{
+                backgroundColor: palette.overlay,
+                borderColor: palette.line,
+              }}
+              className="mt-3 rounded-md border px-2.5 py-1"
+            >
+              <Text style={{ color: palette.ink }} className="text-[11px]">
                 Geser peta untuk atur pin
               </Text>
             </View>
@@ -559,10 +607,11 @@ export function OsmMapView({
 
       <View
         pointerEvents="none"
-        className="absolute bottom-2 left-2 rounded bg-background/80 px-1.5 py-0.5"
+        style={{ backgroundColor: palette.overlay }}
+        className="absolute bottom-2 left-2 rounded px-1.5 py-0.5"
       >
-        <Text className="text-[8px] font-medium text-muted">
-          © OpenStreetMap contributors
+        <Text style={{ color: palette.faint }} className="text-[9px]">
+          © OpenStreetMap
         </Text>
       </View>
     </View>

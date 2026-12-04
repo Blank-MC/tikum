@@ -1,13 +1,4 @@
-const AVATAR_COLORS = [
-  '#10B981',
-  '#F59E0B',
-  '#38BDF8',
-  '#A78BFA',
-  '#FB7185',
-  '#F97316',
-  '#2DD4BF',
-  '#A3E635',
-] as const;
+import { AVATAR_COLORS } from '@/theme/palette';
 
 export function colorForSeed(seed: string): string {
   let hash = 0;
@@ -26,14 +17,14 @@ export function pickAvatarColor(): string {
 /** Returns a readable text colour for a hex background. */
 export function contrastText(hex: string): string {
   const normalized = hex.replace('#', '');
-  if (normalized.length !== 6) return '#0F172A';
+  if (normalized.length !== 6) return '#1F1B15';
 
   const r = parseInt(normalized.slice(0, 2), 16);
   const g = parseInt(normalized.slice(2, 4), 16);
   const b = parseInt(normalized.slice(4, 6), 16);
 
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#0F172A' : '#F8FAFC';
+  return luminance > 0.62 ? '#1F1B15' : '#FFFDF8';
 }
 
 export function initialsOf(name: string): string {

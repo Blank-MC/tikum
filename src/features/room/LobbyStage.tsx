@@ -3,11 +3,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { cn } from '@/utils/cn';
-import { hasLocation, type LatLng, type Participant, type Room } from '@/types/database';
+import { Crosshair } from '@/components/ui/Crosshair';
+import { useTheme } from '@/theme/ThemeProvider';
+import {
+  hasLocation,
+  type LatLng,
+  type Participant,
+  type Room,
+} from '@/types/database';
 import {
   formatCoordinate,
   formatExpiry,
@@ -48,6 +53,7 @@ export function LobbyStage({
   isFinding,
 }: LobbyStageProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const readyCount = participants.filter(hasLocation).length;
   const currentIsReady = Boolean(
@@ -71,51 +77,64 @@ export function LobbyStage({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         paddingHorizontal: 20,
-        paddingTop: 10,
+        paddingTop: 14,
         paddingBottom: insets.bottom + 32,
-        gap: 14,
+        gap: 16,
       }}
     >
       {!currentParticipant ? (
         <Card tone="quiet">
-          <Text className="text-sm font-bold text-ink">
+          <Text style={{ color: colors.ink }} className="text-sm font-semibold">
             Menyiapkan profil kamu...
           </Text>
-          <Text className="mt-1 text-xs leading-5 text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="mt-1 text-xs leading-5"
+          >
             Peserta sedang dimuat dari room. Tunggu sebentar.
           </Text>
         </Card>
       ) : pickerMode ? (
-        <Card tone="default" className="border-amber/40 bg-amber/10">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <View className="h-8 w-8 items-center justify-center rounded-full bg-amber/20">
-                <Ionicons name="pin-outline" size={16} color="#F59E0B" />
-              </View>
-              <View>
-                <Text className="text-sm font-extrabold text-ink">
-                  Pilih pin manual
-                </Text>
-                <Text className="text-[11px] text-amber">
-                  Alamat asli tidak ikut dibagikan
-                </Text>
-              </View>
+        <Card tone="quiet" className="gap-3">
+          <View className="flex-row items-start justify-between gap-3">
+            <View className="flex-1">
+              <Text
+                style={{ color: colors.ink }}
+                className="text-base font-semibold tracking-tight"
+              >
+                Pilih pin manual
+              </Text>
+              <Text
+                style={{ color: colors.muted }}
+                className="mt-1 text-xs leading-5"
+              >
+                Alamat asli tidak ikut dibagikan. Geser peta sampai pin pas.
+              </Text>
             </View>
-            <Badge label="Mode pin" variant="warning" dot />
+            <Crosshair size={22} color={colors.warning} opacity={0.8} />
           </View>
 
-          <View className="mt-3 rounded-2xl border border-white/10 bg-background/50 px-3 py-2.5">
-            <Text className="text-[10px] font-bold uppercase tracking-[0.16em] text-faint">
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.line,
+            }}
+            className="rounded-lg border px-3 py-2.5"
+          >
+            <Text style={{ color: colors.faint }} className="text-[11px]">
               Pin yang akan dibagikan
             </Text>
-            <Text className="mt-1 text-sm font-bold text-ink">
+            <Text
+              style={{ color: colors.ink }}
+              className="mt-0.5 text-sm font-medium tabular-nums"
+            >
               {pickerCenter
                 ? formatCoordinate(pickerCenter.lat, pickerCenter.lng)
                 : 'Geser peta untuk memilih titik'}
             </Text>
           </View>
 
-          <View className="mt-3 flex-row gap-2">
+          <View className="flex-row gap-2">
             <Button
               label="Pakai pin ini"
               icon="checkmark"
@@ -138,34 +157,57 @@ export function LobbyStage({
           </View>
         </Card>
       ) : (
-        <Card tone="default">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/15">
-                <Ionicons name="navigate" size={15} color="#10B981" />
-              </View>
-              <Text className="text-sm font-extrabold text-ink">
-                Lokasi kamu
+        <Card className="gap-3">
+          <View className="flex-row items-center justify-between gap-3">
+            <Text
+              style={{ color: colors.ink }}
+              className="text-base font-semibold tracking-tight"
+            >
+              Lokasi kamu
+            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <View
+                style={{
+                  backgroundColor: currentIsReady
+                    ? colors.success
+                    : colors.warning,
+                }}
+                className="h-1.5 w-1.5 rounded-full"
+              />
+              <Text
+                style={{
+                  color: currentIsReady ? colors.success : colors.warning,
+                }}
+                className="text-[11px] font-medium"
+              >
+                {currentIsReady ? 'Siap' : 'Belum dibagikan'}
               </Text>
             </View>
-            <Badge
-              variant={currentIsReady ? 'success' : 'warning'}
-              label={currentIsReady ? 'Siap' : 'Belum dibagikan'}
-              dot
-            />
           </View>
 
           {currentIsReady && currentParticipant ? (
-            <View className="mt-3 rounded-2xl border border-white/5 bg-surfaceAlt px-3 py-2.5">
+            <View
+              style={{
+                backgroundColor: colors.surfaceAlt,
+                borderColor: colors.line,
+              }}
+              className="rounded-lg border px-3 py-2.5"
+            >
               <View className="flex-row items-center justify-between gap-2">
-                <Text className="text-xs font-bold text-primary">
+                <Text
+                  style={{ color: colors.ink }}
+                  className="text-xs font-medium"
+                >
                   {currentParticipant.location_label ?? 'Lokasi dibagikan'}
                 </Text>
-                <Text className="text-[10px] text-faint">
+                <Text style={{ color: colors.faint }} className="text-[10px]">
                   {formatRelativeTime(currentParticipant.updated_at)}
                 </Text>
               </View>
-              <Text className="mt-1 text-[11px] text-muted">
+              <Text
+                style={{ color: colors.muted }}
+                className="mt-1 text-[11px] tabular-nums"
+              >
                 {formatCoordinate(
                   currentParticipant.lat as number,
                   currentParticipant.lng as number,
@@ -173,13 +215,16 @@ export function LobbyStage({
               </Text>
             </View>
           ) : (
-            <Text className="mt-2 text-xs leading-5 text-muted">
+            <Text
+              style={{ color: colors.muted }}
+              className="text-xs leading-5"
+            >
               Pilih cara membagikan lokasi. Teman di room hanya melihat pin
               yang kamu setujui.
             </Text>
           )}
 
-          <View className="mt-3 flex-row gap-2">
+          <View className="flex-row gap-2">
             <Button
               label={currentIsReady ? 'Perbarui GPS' : 'Gunakan GPS'}
               icon="locate"
@@ -204,14 +249,20 @@ export function LobbyStage({
           </View>
 
           {locationError ? (
-            <View className="mt-3 flex-row items-start gap-2 rounded-xl bg-danger/10 px-3 py-2">
+            <View
+              style={{ backgroundColor: colors.dangerSoft }}
+              className="flex-row items-start gap-2 rounded-lg px-3 py-2"
+            >
               <Ionicons
                 name="alert-circle"
                 size={14}
-                color="#F43F5E"
+                color={colors.danger}
                 style={{ marginTop: 1 }}
               />
-              <Text className="flex-1 text-[11px] leading-4 text-danger">
+              <Text
+                style={{ color: colors.danger }}
+                className="flex-1 text-[11px] leading-4"
+              >
                 {locationError}
               </Text>
             </View>
@@ -221,65 +272,80 @@ export function LobbyStage({
 
       {isHost ? (
         <Card tone="accent" className="gap-3">
-          <View className="flex-row items-center gap-2.5">
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-primary/20">
-              <Ionicons name="git-compare-outline" size={17} color="#10B981" />
-            </View>
+          <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-ink">
+              <Text
+                style={{ color: colors.ink }}
+                className="text-base font-semibold tracking-tight"
+              >
                 Cari titik tengah adil
               </Text>
-              <Text className="text-[11px] leading-4 text-muted">
-                Bukan centroid biasa — waktu tempuh semua peserta ikut
-                dihitung.
+              <Text
+                style={{ color: colors.muted }}
+                className="mt-1 text-xs leading-5"
+              >
+                Bukan centroid biasa. Waktu tempuh semua peserta ikut dihitung.
               </Text>
             </View>
+            <Crosshair size={22} color={colors.accent} opacity={0.7} />
           </View>
 
           <Button
-            label="Cari Titik Tengah Adil"
+            label="Cari titik tengah"
             icon="search"
             loading={isFinding}
             disabled={readyCount < 2 || isFinding}
             onPress={onFindMidpoint}
           />
 
-          <Text className="text-[11px] leading-4 text-faint">
+          <Text
+            style={{ color: colors.muted }}
+            className="text-[11px] leading-4"
+          >
             {readyCount < 2
               ? `Butuh minimal 2 peserta dengan lokasi. Saat ini ${readyCount} siap.`
               : `${readyCount} peserta siap. Venue dicari dalam radius 2,5 km dari titik tengah.`}
           </Text>
         </Card>
       ) : (
-        <Card tone="quiet" className="flex-row items-center gap-3">
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-amber/10">
-            <Ionicons name="time-outline" size={18} color="#F59E0B" />
-          </View>
+        <Card tone="quiet" className="flex-row items-start gap-3">
+          <Ionicons
+            name="time-outline"
+            size={16}
+            color={colors.warning}
+            style={{ marginTop: 1 }}
+          />
           <View className="flex-1">
-            <Text className="text-sm font-bold text-ink">
+            <Text
+              style={{ color: colors.ink }}
+              className="text-sm font-semibold"
+            >
               Menunggu host
             </Text>
-            <Text className="mt-0.5 text-[11px] leading-4 text-muted">
+            <Text
+              style={{ color: colors.muted }}
+              className="mt-0.5 text-[11px] leading-4"
+            >
               Hasil titik tengah muncul otomatis begitu host mencarinya.
             </Text>
           </View>
         </Card>
       )}
 
-      <Card tone="default" padded={false}>
-        <View className="flex-row items-center justify-between px-4 pt-4">
-          <View className="flex-row items-center gap-2">
-            <Ionicons name="people-outline" size={16} color="#94A3B8" />
-            <Text className="text-sm font-extrabold text-ink">
-              Peserta
-            </Text>
-          </View>
-          <Text className="text-[11px] font-bold text-primary">
-            {readyCount}/{participants.length} siap
+      <Card padded={false}>
+        <View className="flex-row items-baseline justify-between px-4 pb-2 pt-4">
+          <Text
+            style={{ color: colors.ink }}
+            className="text-sm font-semibold"
+          >
+            Peserta
+          </Text>
+          <Text style={{ color: colors.muted }} className="text-[11px]">
+            {readyCount} dari {participants.length} siap
           </Text>
         </View>
 
-        <View className="mt-1 px-4 pb-2">
+        <View className="px-4 pb-1">
           {sortedParticipants.map((participant, index) => {
             const ready = hasLocation(participant);
             const isMe = participant.id === currentParticipant?.id;
@@ -288,10 +354,11 @@ export function LobbyStage({
             return (
               <View
                 key={participant.id}
-                className={cn(
-                  'flex-row items-center gap-3 py-3',
-                  index > 0 && 'border-t border-white/5',
-                )}
+                style={{
+                  borderColor: colors.line,
+                  borderTopWidth: index > 0 ? 1 : 0,
+                }}
+                className="flex-row items-center gap-3 py-3"
               >
                 <Avatar
                   name={participant.display_name}
@@ -302,51 +369,73 @@ export function LobbyStage({
                 <View className="flex-1">
                   <View className="flex-row items-center gap-1.5">
                     <Text
-                      className="max-w-[132px] text-sm font-bold text-ink"
+                      style={{ color: colors.ink }}
+                      className="max-w-[132px] text-sm font-medium"
                       numberOfLines={1}
                     >
                       {participant.display_name}
                     </Text>
                     {isRoomHost ? (
-                      <Badge variant="warning" label="Host" />
+                      <Text
+                        style={{ color: colors.warning }}
+                        className="text-[10px] font-medium"
+                      >
+                        Host
+                      </Text>
                     ) : null}
                     {isMe ? (
-                      <Text className="text-[9px] font-black uppercase tracking-wide text-primary">
+                      <Text
+                        style={{ color: colors.accent }}
+                        className="text-[10px] font-medium"
+                      >
                         Kamu
                       </Text>
                     ) : null}
                   </View>
-                  <Text className="mt-0.5 text-[11px] text-faint" numberOfLines={1}>
+                  <Text
+                    style={{ color: colors.faint }}
+                    className="mt-0.5 text-[11px]"
+                    numberOfLines={1}
+                  >
                     {ready
-                      ? `${participant.location_label ?? 'Lokasi dibagikan'} • ${formatRelativeTime(participant.updated_at)}`
+                      ? `${participant.location_label ?? 'Lokasi dibagikan'} · ${formatRelativeTime(participant.updated_at)}`
                       : 'Belum membagikan lokasi'}
                   </Text>
                 </View>
 
-                <Badge
-                  variant={ready ? 'success' : 'muted'}
-                  label={ready ? 'Siap' : 'Memilih...'}
-                  dot
-                />
+                <Text
+                  style={{
+                    color: ready ? colors.success : colors.faint,
+                  }}
+                  className="text-[11px] font-medium"
+                >
+                  {ready ? 'Siap' : 'Menunggu'}
+                </Text>
               </View>
             );
           })}
         </View>
       </Card>
 
-      <View className="flex-row items-start gap-2 rounded-2xl bg-white/[0.03] px-3 py-3">
+      <View className="flex-row items-start gap-2 px-1">
         <Ionicons
           name="lock-closed-outline"
-          size={13}
-          color="#64748B"
-          style={{ marginTop: 1 }}
+          size={12}
+          color={colors.faint}
+          style={{ marginTop: 2 }}
         />
         <View className="flex-1">
-          <Text className="text-[11px] leading-4 text-faint">
+          <Text
+            style={{ color: colors.faint }}
+            className="text-[11px] leading-4"
+          >
             Lokasi hanya terlihat oleh peserta room. Room dan semua pin
             otomatis kedaluwarsa dalam 24 jam.
           </Text>
-          <Text className="mt-1 text-[10px] font-semibold text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="mt-1 text-[10px]"
+          >
             {formatExpiry(room.expires_at)}
           </Text>
         </View>

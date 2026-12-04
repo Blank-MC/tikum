@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 import { cn } from '@/utils/cn';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export function ScoreBadge({
   score,
@@ -12,44 +12,45 @@ export function ScoreBadge({
   large?: boolean;
   className?: string;
 }) {
+  const { colors } = useTheme();
   const normalized = Math.max(0, Math.min(100, Math.round(score)));
-  const tone =
+
+  const tint =
     normalized >= 80
-      ? {
-          container: 'bg-primary/15 border-primary/35',
-          text: 'text-primary',
-          icon: '#10B981',
-        }
+      ? colors.success
       : normalized >= 60
-        ? {
-            container: 'bg-amber/15 border-amber/35',
-            text: 'text-amber',
-            icon: '#F59E0B',
-          }
-        : {
-            container: 'bg-danger/15 border-danger/35',
-            text: 'text-danger',
-            icon: '#F43F5E',
-          };
+        ? colors.warning
+        : colors.danger;
+  const surface =
+    normalized >= 80
+      ? colors.successSoft
+      : normalized >= 60
+        ? colors.warningSoft
+        : colors.dangerSoft;
 
   return (
     <View
+      style={{ backgroundColor: surface, borderColor: colors.line }}
       className={cn(
-        'flex-row items-center gap-1.5 rounded-full border',
-        large ? 'px-3 py-1.5' : 'px-2.5 py-1',
-        tone.container,
+        'flex-row items-baseline gap-1 rounded-md border',
+        large ? 'px-2.5 py-1' : 'px-2 py-0.5',
         className,
       )}
     >
-      <Ionicons name="shield-checkmark" size={large ? 14 : 11} color={tone.icon} />
       <Text
+        style={{ color: tint }}
         className={cn(
-          'font-extrabold tracking-tight',
-          large ? 'text-sm' : 'text-[10px]',
-          tone.text,
+          'font-semibold tabular-nums',
+          large ? 'text-sm' : 'text-[11px]',
         )}
       >
-        {normalized}% Adil
+        {normalized}%
+      </Text>
+      <Text
+        style={{ color: colors.muted }}
+        className={large ? 'text-[11px]' : 'text-[10px]'}
+      >
+        adil
       </Text>
     </View>
   );

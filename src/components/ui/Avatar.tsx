@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { cn } from '@/utils/cn';
+import { useTheme } from '@/theme/ThemeProvider';
 import { contrastText, initialsOf } from '@/utils/color';
 
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -34,20 +35,23 @@ export function Avatar({
   className,
   highlight = false,
 }: AvatarProps) {
+  const { colors } = useTheme();
   const textColor = contrastText(color);
 
   return (
     <View
+      style={{
+        backgroundColor: color,
+        borderColor: highlight ? colors.ink : colors.bg,
+      }}
       className={cn(
         'items-center justify-center rounded-full border-2',
-        highlight ? 'border-ink' : 'border-background/60',
         boxBySize[size],
         className,
       )}
-      style={{ backgroundColor: color }}
     >
       <Text
-        className={cn('font-extrabold tracking-tight', textBySize[size])}
+        className={cn('font-semibold tracking-tight', textBySize[size])}
         style={{ color: textColor }}
       >
         {initialsOf(name)}

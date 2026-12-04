@@ -1,6 +1,8 @@
 import { View, type ViewProps } from 'react-native';
 
 import { cn } from '@/utils/cn';
+import { useTheme } from '@/theme/ThemeProvider';
+import type { Palette } from '@/theme/palette';
 
 interface CardProps extends ViewProps {
   className?: string;
@@ -8,25 +10,40 @@ interface CardProps extends ViewProps {
   padded?: boolean;
 }
 
-const toneClasses: Record<NonNullable<CardProps['tone']>, string> = {
-  default: 'bg-surface border-line',
-  raised: 'bg-surface border-white/10',
-  quiet: 'bg-surfaceAlt border-white/5',
-  accent: 'bg-primary/10 border-primary/30',
-};
+function toneColors(
+  tone: NonNullable<CardProps['tone']>,
+  colors: Palette,
+): { backgroundColor: string; borderColor: string } {
+  switch (tone) {
+    case 'quiet':
+      return { backgroundColor: colors.surfaceAlt, borderColor: colors.line };
+    case 'accent':
+      return {
+        backgroundColor: colors.accentSoft,
+        borderColor: colors.accentBorder,
+      };
+    case 'raised':
+    case 'default':
+    default:
+      return { backgroundColor: colors.surface, borderColor: colors.line };
+  }
+}
 
 export function Card({
   className,
   tone = 'default',
   padded = true,
+  style,
   ...props
 }: CardProps) {
+  const { colors } = useTheme();
+
   return (
     <View
+      style={[toneColors(tone, colors), style]}
       className={cn(
-        'rounded-3xl border',
+        'rounded-2xl border',
         padded && 'p-4',
-        toneClasses[tone],
         className,
       )}
       {...props}

@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { cn } from '@/utils/cn';
 import type { IoniconName } from '@/components/ui/icon';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export interface PillOption<T extends string> {
   value: T;
@@ -23,8 +24,10 @@ export function PillSelector<T extends string>({
   onChange,
   disabled = false,
 }: PillSelectorProps<T>) {
+  const { colors } = useTheme();
+
   return (
-    <View className="flex-row flex-wrap gap-2">
+    <View className="flex-row flex-wrap gap-1.5">
       {options.map((option) => {
         const selected = option.value === value;
 
@@ -35,26 +38,25 @@ export function PillSelector<T extends string>({
             accessibilityState={{ selected, disabled }}
             onPress={() => onChange(option.value)}
             disabled={disabled}
+            style={{
+              backgroundColor: selected ? colors.accentSoft : colors.surfaceAlt,
+              borderColor: selected ? colors.accentBorder : colors.line,
+            }}
             className={cn(
-              'flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70',
-              selected
-                ? 'border-primary bg-primary/15'
-                : 'border-line bg-surfaceAlt',
+              'flex-row items-center gap-1.5 rounded-lg border px-2.5 py-1.5 active:opacity-70',
               disabled && 'opacity-50',
             )}
           >
             {option.icon ? (
               <Ionicons
                 name={option.icon}
-                size={13}
-                color={selected ? '#10B981' : '#94A3B8'}
+                size={14}
+                color={selected ? colors.accent : colors.faint}
               />
             ) : null}
             <Text
-              className={cn(
-                'text-xs font-bold',
-                selected ? 'text-primary' : 'text-muted',
-              )}
+              style={{ color: selected ? colors.accent : colors.muted }}
+              className="text-xs font-medium"
             >
               {option.label}
             </Text>

@@ -21,73 +21,137 @@ import { ensureAnonymousSession } from '@/lib/auth';
 import { queryClient } from '@/lib/queryClient';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useSessionStore } from '@/store/sessionStore';
+import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 import { getErrorMessage } from '@/utils/errors';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 type AuthState = 'loading' | 'ready' | 'error' | 'unconfigured';
 
-function BrandLoader({ message }: { message: string }) {
+function Mark({ size = 40 }: { size?: number }) {
+  const { colors } = useTheme();
+
   return (
-    <View className="flex-1 items-center justify-center bg-background px-6">
-      <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary">
-        <Text className="text-2xl font-black text-slate-950">T</Text>
-      </View>
-      <Text className="mt-5 text-xl font-black tracking-tight text-ink">
+    <View
+      style={{
+        height: size,
+        width: size,
+        borderRadius: size * 0.28,
+        backgroundColor: colors.accent,
+      }}
+      className="items-center justify-center"
+    >
+      <Text
+        style={{ color: colors.accentInk, fontSize: size * 0.44 }}
+        className="font-semibold"
+      >
+        T
+      </Text>
+    </View>
+  );
+}
+
+function BrandLoader({ message }: { message: string }) {
+  const { colors } = useTheme();
+
+  return (
+    <View
+      style={{ backgroundColor: colors.bg }}
+      className="flex-1 items-center justify-center px-6"
+    >
+      <Mark size={52} />
+      <Text
+        style={{ color: colors.ink }}
+        className="mt-4 text-lg font-semibold"
+      >
         Tikum
       </Text>
-      <Text className="mt-1 text-xs text-muted">{message}</Text>
-      <ActivityIndicator size="small" color="#10B981" style={{ marginTop: 20 }} />
+      <Text style={{ color: colors.muted }} className="mt-1 text-xs">
+        {message}
+      </Text>
+      <ActivityIndicator
+        size="small"
+        color={colors.accent}
+        style={{ marginTop: 20 }}
+      />
     </View>
   );
 }
 
 function SetupScreen({ authError }: { authError: string | null }) {
+  const { colors } = useTheme();
   const title = isSupabaseConfigured
     ? 'Gagal menyiapkan sesi tamu'
     : 'Supabase belum terhubung';
 
   return (
-    <View className="flex-1 justify-center bg-background px-6">
+    <View className="flex-1 justify-center px-6">
       <View className="mb-6 flex-row items-center gap-3">
-        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary">
-          <Text className="text-xl font-black text-slate-950">T</Text>
-        </View>
+        <Mark size={44} />
         <View>
-          <Text className="text-xl font-black tracking-tight text-ink">
+          <Text
+            style={{ color: colors.ink }}
+            className="text-lg font-semibold"
+          >
             Tikum
           </Text>
-          <Text className="text-[10px] font-bold uppercase tracking-[0.25em] text-faint">
-            Titik Kumpul
+          <Text style={{ color: colors.muted }} className="text-xs">
+            Titik kumpul
           </Text>
         </View>
       </View>
 
-      <Card tone="default">
-        <View className="h-10 w-10 items-center justify-center rounded-full bg-amber/15">
-          <Ionicons name="construct-outline" size={19} color="#F59E0B" />
+      <Card>
+        <View
+          style={{ backgroundColor: colors.warningSoft }}
+          className="h-9 w-9 items-center justify-center rounded-lg"
+        >
+          <Ionicons name="construct-outline" size={18} color={colors.warning} />
         </View>
-        <Text className="mt-3 text-base font-extrabold text-ink">
+        <Text
+          style={{ color: colors.ink }}
+          className="mt-3 text-base font-semibold"
+        >
           {title}
         </Text>
-        <Text className="mt-1 text-xs leading-5 text-muted">
+        <Text
+          style={{ color: colors.muted }}
+          className="mt-1 text-xs leading-5"
+        >
           {authError ??
             'Tambahkan kredensial Supabase ke file .env, lalu restart Expo dengan cache bersih.'}
         </Text>
 
-        <View className="mt-4 gap-2 rounded-2xl border border-white/5 bg-surfaceAlt p-3">
-          <Text className="text-[10px] font-bold uppercase tracking-wide text-faint">
+        <View
+          style={{
+            backgroundColor: colors.surfaceAlt,
+            borderColor: colors.line,
+          }}
+          className="mt-4 gap-1.5 rounded-lg border p-3"
+        >
+          <Text style={{ color: colors.faint }} className="text-[11px]">
             .env
           </Text>
-          <Text selectable className="text-[11px] leading-5 text-primary">
+          <Text
+            selectable
+            style={{ color: colors.accent }}
+            className="text-[11px] leading-5"
+          >
             EXPO_PUBLIC_SUPABASE_URL=...
           </Text>
-          <Text selectable className="text-[11px] leading-5 text-primary">
+          <Text
+            selectable
+            style={{ color: colors.accent }}
+            className="text-[11px] leading-5"
+          >
             EXPO_PUBLIC_SUPABASE_ANON_KEY=...
           </Text>
         </View>
 
-        <Text className="mt-3 text-[11px] leading-5 text-faint">
+        <Text
+          style={{ color: colors.faint }}
+          className="mt-3 text-[11px] leading-5"
+        >
           Di Supabase, aktifkan Authentication → Providers → Anonymous
           Sign-Ins. Jalankan juga supabase/schema.sql di SQL Editor.
         </Text>
@@ -97,6 +161,7 @@ function SetupScreen({ authError }: { authError: string | null }) {
 }
 
 function AppContent() {
+  const { colors } = useTheme();
   const hasHydrated = useSessionStore((state) => state.hasHydrated);
   const setHasHydrated = useSessionStore((state) => state.setHasHydrated);
   const setUserId = useSessionStore((state) => state.setUserId);
@@ -170,7 +235,11 @@ function AppContent() {
   }
 
   if (!isSupabaseConfigured) {
-    return <SetupScreen authError={null} />;
+    return (
+      <View style={{ backgroundColor: colors.bg }} className="flex-1">
+        <SetupScreen authError={null} />
+      </View>
+    );
   }
 
   if (authState === 'loading') {
@@ -179,14 +248,13 @@ function AppContent() {
 
   if (authState === 'error') {
     return (
-      <View className="flex-1 justify-center bg-background px-6">
+      <View
+        style={{ backgroundColor: colors.bg }}
+        className="flex-1 justify-center px-6"
+      >
         <SetupScreen authError={authError} />
         <View className="mt-4">
-          <Button
-            label="Coba lagi"
-            icon="refresh"
-            onPress={retryAuth}
-          />
+          <Button label="Coba lagi" icon="refresh" onPress={retryAuth} />
         </View>
       </View>
     );
@@ -196,21 +264,28 @@ function AppContent() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#0F172A' },
+        contentStyle: { backgroundColor: colors.bg },
         animation: 'slide_from_right',
       }}
     />
   );
 }
 
+function ThemedStatusBar() {
+  const { mode } = useTheme();
+  return <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />;
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <StatusBar style="light" />
-          <AppContent />
-        </QueryClientProvider>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <ThemedStatusBar />
+            <AppContent />
+          </QueryClientProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

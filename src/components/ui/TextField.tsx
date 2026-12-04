@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { cn } from '@/utils/cn';
 import type { IoniconName } from '@/components/ui/icon';
+import { useTheme } from '@/theme/ThemeProvider';
 
 interface TextFieldProps extends TextInputProps {
   label?: string;
@@ -33,29 +34,39 @@ export function TextField({
   multiline,
   ...inputProps
 }: TextFieldProps) {
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
 
   return (
     <View className={cn('gap-1.5', containerClassName)}>
       {label ? (
-        <Text className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+        <Text
+          style={{ color: colors.muted }}
+          className="text-xs font-medium"
+        >
           {label}
         </Text>
       ) : null}
 
       <View
+        style={{
+          backgroundColor: colors.surfaceAlt,
+          borderColor: error
+            ? colors.danger
+            : focused
+              ? colors.accent
+              : colors.line,
+        }}
         className={cn(
-          'flex-row items-center gap-2.5 rounded-2xl border bg-surfaceAlt px-4',
-          focused ? 'border-primary' : 'border-line',
-          error ? 'border-danger' : '',
+          'flex-row items-center gap-2.5 rounded-xl border px-3.5',
           multiline ? 'min-h-24 items-start py-3' : 'py-0.5',
         )}
       >
         {icon ? (
           <Ionicons
             name={icon}
-            size={18}
-            color={focused ? '#10B981' : '#64748B'}
+            size={17}
+            color={focused ? colors.accent : colors.faint}
           />
         ) : null}
 
@@ -70,12 +81,13 @@ export function TextField({
             setFocused(false);
             onBlur?.(event);
           }}
-          placeholderTextColor="#64748B"
-          selectionColor="#10B981"
-          cursorColor="#10B981"
+          placeholderTextColor={colors.faint}
+          selectionColor={colors.accent}
+          cursorColor={colors.accent}
+          style={{ color: colors.ink }}
           className={cn(
-            'flex-1 text-base text-ink',
-            multiline ? 'min-h-20 pt-1 text-left' : 'py-3.5',
+            'flex-1 text-base',
+            multiline ? 'min-h-20 pt-1 text-left' : 'py-3',
             inputClassName,
           )}
         />
@@ -84,9 +96,13 @@ export function TextField({
       </View>
 
       {error ? (
-        <Text className="text-xs font-medium text-danger">{error}</Text>
+        <Text style={{ color: colors.danger }} className="text-xs font-medium">
+          {error}
+        </Text>
       ) : hint ? (
-        <Text className="text-xs leading-5 text-faint">{hint}</Text>
+        <Text style={{ color: colors.faint }} className="text-xs">
+          {hint}
+        </Text>
       ) : null}
     </View>
   );

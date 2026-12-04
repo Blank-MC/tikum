@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export function RoomGate({
   code,
@@ -20,46 +21,78 @@ export function RoomGate({
   onRetry?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   return (
     <View
-      className="flex-1 items-center justify-center bg-background px-6"
-      style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+      style={{
+        backgroundColor: colors.bg,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom,
+      }}
+      className="flex-1 items-center justify-center px-6"
     >
       {loading ? (
         <>
-          <View className="h-16 w-16 items-center justify-center rounded-3xl bg-primary/10">
-            <ActivityIndicator size="large" color="#10B981" />
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.line,
+            }}
+            className="h-14 w-14 items-center justify-center rounded-xl border"
+          >
+            <ActivityIndicator size="small" color={colors.accent} />
           </View>
-          <Text className="mt-5 text-lg font-extrabold text-ink">
+          <Text
+            style={{ color: colors.ink }}
+            className="mt-5 text-center text-lg font-semibold tracking-tight"
+          >
             {title}
           </Text>
-          <Text className="mt-1 text-center text-sm leading-6 text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="mt-1 text-center text-sm leading-6"
+          >
             {message}
           </Text>
-          <Text className="mt-3 text-xs font-black tracking-[0.35em] text-primary">
+          <Text
+            style={{ color: colors.accent }}
+            className="mt-3 text-xs font-medium tracking-[0.28em] tabular-nums"
+          >
             {code}
           </Text>
         </>
       ) : (
         <>
-          <View className="h-16 w-16 items-center justify-center rounded-3xl bg-danger/10">
-            <Ionicons name="alert-circle-outline" size={30} color="#F43F5E" />
+          <View
+            style={{
+              backgroundColor: colors.dangerSoft,
+              borderColor: colors.line,
+            }}
+            className="h-14 w-14 items-center justify-center rounded-xl border"
+          >
+            <Ionicons
+              name="alert-circle-outline"
+              size={26}
+              color={colors.danger}
+            />
           </View>
-          <Text className="mt-5 text-center text-lg font-extrabold text-ink">
+          <Text
+            style={{ color: colors.ink }}
+            className="mt-5 text-center text-lg font-semibold tracking-tight"
+          >
             {title}
           </Text>
-          <Text className="mt-2 text-center text-sm leading-6 text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="mt-2 text-center text-sm leading-6"
+          >
             {message}
           </Text>
 
           <View className="mt-6 w-full gap-2">
             {onRetry ? (
-              <Button
-                label="Coba lagi"
-                icon="refresh"
-                onPress={onRetry}
-              />
+              <Button label="Coba lagi" icon="refresh" onPress={onRetry} />
             ) : null}
             <Button
               label="Kembali ke beranda"

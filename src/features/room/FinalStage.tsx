@@ -3,9 +3,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Crosshair } from '@/components/ui/Crosshair';
 import { ScoreBadge } from '@/components/ui/ScoreBadge';
 import {
   TRAVEL_MODE_ICONS,
@@ -17,6 +17,7 @@ import {
   googleMapsDirectionsUrl,
   wazeDirectionsUrl,
 } from '@/services/midpointService';
+import { useTheme } from '@/theme/ThemeProvider';
 import type {
   Participant,
   Room,
@@ -42,15 +43,19 @@ export function FinalStage({
   currentParticipantId,
 }: FinalStageProps) {
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   if (!selectedVenue) {
     return (
       <View className="flex-1 px-5 pt-4">
         <Card tone="quiet">
-          <Text className="text-sm font-bold text-ink">
+          <Text style={{ color: colors.ink }} className="text-sm font-semibold">
             Lokasi final belum tersedia
           </Text>
-          <Text className="mt-1 text-xs leading-5 text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="mt-1 text-xs leading-5"
+          >
             Host sudah mengunci room, tetapi detail venue tidak bisa dimuat.
             Minta host membuka ulang room.
           </Text>
@@ -110,78 +115,113 @@ export function FinalStage({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         paddingHorizontal: 20,
-        paddingTop: 12,
+        paddingTop: 16,
         paddingBottom: insets.bottom + 34,
-        gap: 14,
+        gap: 16,
       }}
     >
-      <Card tone="accent" className="overflow-hidden">
+      <Card tone="accent" className="gap-3">
         <View className="flex-row items-start justify-between gap-3">
-          <Badge variant="success" label="Lokasi final" dot />
+          <View className="flex-row items-center gap-2">
+            <View
+              style={{ backgroundColor: colors.success }}
+              className="h-1.5 w-1.5 rounded-full"
+            />
+            <Text
+              style={{ color: colors.success }}
+              className="text-[11px] font-medium"
+            >
+              Lokasi final
+            </Text>
+          </View>
           <ScoreBadge score={selectedVenue.fairness_score} large />
         </View>
 
-        <Text className="mt-3 text-2xl font-black leading-8 tracking-tight text-ink">
-          {selectedVenue.name}
-        </Text>
+        <View className="flex-row items-start justify-between gap-3">
+          <Text
+            style={{ color: colors.ink }}
+            className="flex-1 text-2xl font-semibold leading-8 tracking-tight"
+          >
+            {selectedVenue.name}
+          </Text>
+          <Crosshair size={20} color={colors.accent} opacity={0.7} />
+        </View>
 
-        <View className="mt-2 flex-row items-center gap-2">
-          <View className="flex-row items-center gap-1 rounded-full bg-white/5 px-2 py-1">
+        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+          <View className="flex-row items-center gap-1">
             <Ionicons
               name={VENUE_CATEGORY_ICONS[selectedVenue.category]}
-              size={10}
-              color="#94A3B8"
+              size={12}
+              color={colors.faint}
             />
-            <Text className="text-[10px] font-bold text-muted">
+            <Text style={{ color: colors.muted }} className="text-[11px]">
               {VENUE_CATEGORY_LABELS[selectedVenue.category]}
             </Text>
           </View>
-          <View className="flex-row items-center gap-1 rounded-full bg-white/5 px-2 py-1">
+          <Text style={{ color: colors.faint }} className="text-[11px]">
+            ·
+          </Text>
+          <View className="flex-row items-center gap-1">
             <Ionicons
               name={TRAVEL_MODE_ICONS[room.travel_mode]}
-              size={10}
-              color="#94A3B8"
+              size={12}
+              color={colors.faint}
             />
-            <Text className="text-[10px] font-bold text-muted">
+            <Text style={{ color: colors.muted }} className="text-[11px]">
               {TRAVEL_MODE_LABELS[room.travel_mode]}
             </Text>
           </View>
         </View>
 
-        <View className="mt-3 flex-row items-start gap-2">
+        <View className="flex-row items-start gap-2">
           <Ionicons
             name="location-outline"
-            size={14}
-            color="#94A3B8"
-            style={{ marginTop: 1 }}
+            size={13}
+            color={colors.faint}
+            style={{ marginTop: 2 }}
           />
-          <Text className="flex-1 text-xs leading-5 text-muted">
+          <Text
+            style={{ color: colors.muted }}
+            className="flex-1 text-xs leading-5"
+          >
             {selectedVenue.address ?? 'Alamat detail tidak tersedia di OSM.'}
           </Text>
         </View>
 
-        <View className="mt-4 flex-row gap-2">
-          <View className="flex-1 rounded-2xl border border-white/5 bg-background/30 px-3 py-2">
-            <Text className="text-[9px] font-bold uppercase tracking-wide text-faint">
+        <View
+          style={{ borderColor: colors.accentBorder }}
+          className="flex-row gap-3 border-t pt-3"
+        >
+          <View className="flex-1">
+            <Text style={{ color: colors.muted }} className="text-[11px]">
               Rata-rata
             </Text>
-            <Text className="mt-0.5 text-sm font-extrabold text-ink">
+            <Text
+              style={{ color: colors.ink }}
+              className="mt-0.5 text-sm font-semibold tabular-nums"
+            >
               {formatDuration(selectedVenue.mean_duration ?? 0)}
             </Text>
           </View>
-          <View className="flex-1 rounded-2xl border border-white/5 bg-background/30 px-3 py-2">
-            <Text className="text-[9px] font-bold uppercase tracking-wide text-faint">
+          <View className="flex-1">
+            <Text style={{ color: colors.muted }} className="text-[11px]">
               Sebaran
             </Text>
-            <Text className="mt-0.5 text-sm font-extrabold text-ink">
+            <Text
+              style={{ color: colors.ink }}
+              className="mt-0.5 text-sm font-semibold tabular-nums"
+            >
               ±{Math.round((selectedVenue.std_dev ?? 0) * 10) / 10} mnt
             </Text>
           </View>
-          <View className="flex-1 rounded-2xl border border-white/5 bg-background/30 px-3 py-2">
-            <Text className="text-[9px] font-bold uppercase tracking-wide text-faint">
+          <View className="flex-1">
+            <Text style={{ color: colors.muted }} className="text-[11px]">
               Suara
             </Text>
-            <Text className="mt-0.5 text-sm font-extrabold text-ink">
+            <Text
+              style={{ color: colors.ink }}
+              className="mt-0.5 text-sm font-semibold tabular-nums"
+            >
               {voteCount}
             </Text>
           </View>
@@ -211,21 +251,23 @@ export function FinalStage({
         />
       </View>
 
-      <Card tone="default">
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="speedometer-outline" size={16} color="#94A3B8" />
-          <Text className="text-sm font-extrabold text-ink">
-            Perbandingan ETA
-          </Text>
-        </View>
-
-        <Text className="mt-1 text-[11px] leading-4 text-muted">
+      <Card>
+        <Text
+          style={{ color: colors.ink }}
+          className="text-sm font-semibold"
+        >
+          Perbandingan ETA
+        </Text>
+        <Text
+          style={{ color: colors.muted }}
+          className="mt-1 text-[11px] leading-4"
+        >
           Estimasi waktu tempuh tiap peserta ke lokasi final.
         </Text>
 
         <View className="mt-2">
           {etaRows.length === 0 ? (
-            <Text className="py-3 text-xs text-faint">
+            <Text style={{ color: colors.faint }} className="py-3 text-xs">
               Data waktu tempuh tidak tersedia.
             </Text>
           ) : (
@@ -239,11 +281,11 @@ export function FinalStage({
               return (
                 <View
                   key={row.participant.id}
-                  className={
-                    index > 0
-                      ? 'flex-row items-center gap-3 border-t border-white/5 py-3'
-                      : 'flex-row items-center gap-3 py-3'
-                  }
+                  style={{
+                    borderColor: colors.line,
+                    borderTopWidth: index > 0 ? 1 : 0,
+                  }}
+                  className="flex-row items-center gap-3 py-3"
                 >
                   <Avatar
                     name={row.participant.display_name}
@@ -254,33 +296,54 @@ export function FinalStage({
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5">
                       <Text
-                        className="max-w-[130px] text-xs font-bold text-ink"
+                        style={{ color: colors.ink }}
+                        className="max-w-[130px] text-xs font-medium"
                         numberOfLines={1}
                       >
                         {row.participant.display_name}
                       </Text>
                       {isMe ? (
-                        <Text className="text-[9px] font-black uppercase text-primary">
+                        <Text
+                          style={{ color: colors.accent }}
+                          className="text-[10px] font-medium"
+                        >
                           Kamu
                         </Text>
                       ) : null}
                       {index === 0 && etaRows.length > 1 ? (
-                        <Badge variant="success" label="Tercepat" />
+                        <Text
+                          style={{ color: colors.success }}
+                          className="text-[10px] font-medium"
+                        >
+                          Tercepat
+                        </Text>
                       ) : null}
                     </View>
-                    <View className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/5">
+                    <View
+                      style={{ backgroundColor: colors.surfaceAlt }}
+                      className="mt-1.5 h-1 overflow-hidden rounded-full"
+                    >
                       <View
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${widthPercent}%` }}
+                        style={{
+                          width: `${widthPercent}%`,
+                          backgroundColor: colors.accent,
+                        }}
+                        className="h-full rounded-full"
                       />
                     </View>
                   </View>
 
                   <View className="items-end">
-                    <Text className="text-xs font-extrabold text-ink">
+                    <Text
+                      style={{ color: colors.ink }}
+                      className="text-xs font-semibold tabular-nums"
+                    >
                       {formatDuration(row.duration)}
                     </Text>
-                    <Text className="text-[10px] text-faint">
+                    <Text
+                      style={{ color: colors.faint }}
+                      className="text-[10px] tabular-nums"
+                    >
                       {formatDistanceKm(row.distance)}
                     </Text>
                   </View>
@@ -291,18 +354,21 @@ export function FinalStage({
         </View>
       </Card>
 
-      <View className="flex-row items-start gap-2 rounded-2xl bg-white/[0.03] px-3 py-3">
+      <View className="flex-row items-start gap-2 px-1">
         <Ionicons
           name="time-outline"
-          size={13}
-          color="#64748B"
-          style={{ marginTop: 1 }}
+          size={12}
+          color={colors.faint}
+          style={{ marginTop: 2 }}
         />
         <View className="flex-1">
-          <Text className="text-[11px] leading-4 text-faint">
+          <Text
+            style={{ color: colors.faint }}
+            className="text-[11px] leading-4"
+          >
             Room ini akan hilang otomatis beserta semua lokasi peserta.
           </Text>
-          <Text className="mt-1 text-[10px] font-semibold text-muted">
+          <Text style={{ color: colors.muted }} className="mt-1 text-[10px]">
             {formatExpiry(room.expires_at)}
           </Text>
         </View>
