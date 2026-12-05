@@ -45,6 +45,9 @@ const DEFAULT_RADIUS_METERS = 2_500;
 const DEFAULT_MAX_CANDIDATES = 8;
 const MAX_RESULTS = 5;
 const OVERPASS_RESULT_LIMIT = 80;
+const NEARBY_AREA_RADIUS_METERS = 15_000;
+const NEARBY_AREA_PLACE_FILTER =
+  'city|town|municipality|village|suburb|quarter|neighbourhood|locality';
 
 const DETOUR_FACTOR: Record<TravelMode, number> = {
   driving: 1.35,
@@ -148,6 +151,7 @@ export interface ScoredVenue {
 
 export interface MidpointResult {
   centroid: LatLng;
+  searchCenter: LatLng;
   venues: ScoredVenue[];
   routingSource: 'osrm' | 'haversine' | 'mixed';
   discoveredCount: number;
@@ -159,7 +163,18 @@ export interface FindFairMidpointInput {
   travelMode: TravelMode;
   radiusMeters?: number;
   maxCandidates?: number;
+  searchCenter?: LatLng;
   onProgress?: (progress: MidpointProgress) => void;
+}
+
+/** A named place around the midpoint that the host can use as a search area. */
+export interface NearbyArea {
+  osmId: string;
+  name: string;
+  place: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
 }
 
 interface DiscoveredVenue {
@@ -275,6 +290,79 @@ function buildOverpassQuery(
   }
 
   return `[out:json][timeout:25];(${selectors.join('')});out center ${OVERPASS_RESULT_LIMIT};`;
+}
+
+/**
+ * Finds named administrative places around a point. These names give the host
+ * a friendlier search area than coordinates when a small radius has too few
+ * venues. The list is only a set of suggestions; fairness is still computed
+ * from the participants' real travel times.
+ */
+function buildNearbyAreaQuery(centroid: LatLng, radiusMeters: number): string {
+  const selector = `node["place"~"^(${NEARBY_AREA_PLACE_FILTER})$"](around:${radiusMeters},${centroid.lat},${centroid.lng});`;
+
+  return `[out:json][timeout:20];(${selector});out center 120;`;
+}
+
+export async function findNearbyAreas(
+  centroid: LatLng,
+  radiusMeters: number = NEARBY_AREA_RADIUS_METERS,
+): Promise<NearbyArea[]> {
+  if (!isValidCoordinate(centroid.lat, centroid.lng)) {
+    throw new MidpointError(
+      'INVALID_INPUT',
+      'Titik tengah tidak valid untuk mencari area.',
+    );
+  }
+
+  const payload = await requestOverpass(
+    buildNearbyAreaQuery(centroid, radiusMeters),
+  );
+  const seen = new Set<string>();
+  const areas: NearbyArea[] = [];
+  const maxDistanceKm = radiusMeters / 1000 + 0.25;
+
+  for (const element of payload.elements ?? []) {
+    if (element.type !== 'node') continue;
+
+    const place = element.tags?.place?.trim();
+    const name = element.tags?.name?.trim();
+    const lat = element.lat;
+    const lng = element.lon;
+
+    if (
+      !place ||
+      !name ||
+      typeof lat !== 'number' ||
+      typeof lng !== 'number' ||
+      !isValidCoordinate(lat, lng)
+    ) {
+      continue;
+    }
+
+    const distanceKm = haversineKm(centroid, { lat, lng });
+    if (distanceKm > maxDistanceKm) continue;
+
+    const key = `${normalizedName(name)}|${place}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    areas.push({
+      osmId: `node/${element.id}`,
+      name,
+      place,
+      lat,
+      lng,
+      distanceKm: round(distanceKm, 2),
+    });
+  }
+
+  return areas
+    .sort(
+      (a, b) =>
+        a.distanceKm - b.distanceKm || a.name.localeCompare(b.name),
+    )
+    .slice(0, 40);
 }
 
 /**
@@ -649,6 +737,7 @@ export async function findFairMidpoint(
     travelMode,
     radiusMeters = DEFAULT_RADIUS_METERS,
     maxCandidates = DEFAULT_MAX_CANDIDATES,
+    searchCenter,
     onProgress,
   } = input;
 
@@ -684,15 +773,35 @@ export async function findFairMidpoint(
     );
   }
 
+  if (
+    searchCenter &&
+    !isValidCoordinate(searchCenter.lat, searchCenter.lng)
+  ) {
+    throw new MidpointError(
+      'INVALID_INPUT',
+      'Area pencarian tidak valid. Pilih area lain.',
+    );
+  }
+
+  const discoveryCenter = searchCenter ?? centroid;
+
   onProgress?.({
     step: 'venues',
-    message: `Mencari venue dalam radius ${Math.round(
-      radiusMeters / 1000,
-    )} km...`,
+    message: searchCenter
+      ? `Mencari venue dalam radius ${Math.round(
+          radiusMeters / 1000,
+        )} km dari area pilihan...`
+      : `Mencari venue dalam radius ${Math.round(
+          radiusMeters / 1000,
+        )} km...`,
   });
 
   const limit = Math.min(20, Math.max(1, maxCandidates));
-  const tagQuery = buildOverpassQuery(centroid, category, radiusMeters);
+  const tagQuery = buildOverpassQuery(
+    discoveryCenter,
+    category,
+    radiusMeters,
+  );
   const tagPayload = await requestOverpass(tagQuery);
   let discovered = parseOverpassVenues(tagPayload, centroid, limit);
 
@@ -702,7 +811,7 @@ export async function findFairMidpoint(
   if (discovered.length < 3) {
     try {
       const namePayload = await requestOverpass(
-        buildHangoutNameQuery(centroid, radiusMeters),
+        buildHangoutNameQuery(discoveryCenter, radiusMeters),
       );
       const merged: OverpassResponse = {
         elements: [
@@ -725,7 +834,9 @@ export async function findFairMidpoint(
   if (discovered.length === 0) {
     throw new MidpointError(
       'NO_VENUES_FOUND',
-      'Tidak ada venue bernama di sekitar titik tengah. Coba kategori lain, atau minta peserta menggeser pin sedikit.',
+      searchCenter
+        ? 'Tidak ada venue bernama di area yang dipilih. Coba area lain, atau tambah lewat pin.'
+        : 'Tidak ada venue bernama di sekitar titik tengah. Coba pilih area lain, kategori lain, atau tambah lewat pin.',
     );
   }
 
@@ -773,6 +884,7 @@ export async function findFairMidpoint(
 
   return {
     centroid,
+    searchCenter: discoveryCenter,
     venues: scored,
     routingSource,
     discoveredCount: discovered.length,

@@ -38,6 +38,8 @@ interface LobbyStageProps {
   isFinding: boolean;
   radiusKmInput: string;
   onRadiusKmInputChange: (value: string) => void;
+  selectedAreaLabel: string | null;
+  onOpenAreaSearch: () => void;
 }
 
 export function LobbyStage({
@@ -57,6 +59,8 @@ export function LobbyStage({
   isFinding,
   radiusKmInput,
   onRadiusKmInputChange,
+  selectedAreaLabel,
+  onOpenAreaSearch,
 }: LobbyStageProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -315,6 +319,39 @@ export function LobbyStage({
             hint="0,5 - 10 km. Semakin besar, pencarian bisa lebih lambat."
           />
 
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderColor: colors.line,
+            }}
+            className="flex-row items-center gap-3 rounded-lg border px-3 py-2.5"
+          >
+            <View className="flex-1">
+              <Text style={[{ color: colors.faint }, TYPE.label]}>
+                Area pencarian
+              </Text>
+              <Text
+                style={[
+                  TYPE.small,
+                  { color: colors.ink, fontWeight: '500' as const },
+                ]}
+                className="mt-0.5"
+                numberOfLines={1}
+              >
+                {selectedAreaLabel ?? 'Titik tengah peserta'}
+              </Text>
+            </View>
+            <Button
+              label="Ubah"
+              icon="map-outline"
+              variant="outline"
+              size="sm"
+              fullWidth={false}
+              disabled={isFinding}
+              onPress={onOpenAreaSearch}
+            />
+          </View>
+
           <Button
             label="Cari titik tengah"
             icon="search"
@@ -328,7 +365,13 @@ export function LobbyStage({
           >
             {readyCount < 2
               ? `Butuh minimal 2 peserta dengan lokasi. Saat ini ${readyCount} siap.`
-              : `${readyCount} peserta siap. Venue dicari dari titik tengah.`}
+              : `${readyCount} peserta siap. Venue dicari dari ${
+                  selectedAreaLabel ?? 'titik tengah'
+                }.`}
+          </Text>
+          <Text style={[{ color: colors.faint }, TYPE.label]}>
+            Kalau hasilnya kosong, pilih area lain di sekitar titik tengah atau
+            tambah venue lewat pin setelah masuk voting.
           </Text>
         </Card>
       ) : (

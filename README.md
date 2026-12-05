@@ -21,6 +21,8 @@ Overpass API, dan waktu tempuh memakai OSRM Table API.
 - **Multi-mode perjalanan** — mobil, sepeda, atau jalan kaki.
 - **Peta OpenStreetMap** — Leaflet di dalam WebView, tile OSM, tanpa API key.
 - **Lokasi fleksibel** — GPS foreground atau pin manual yang digeser di peta.
+- **Pencarian per area** — kalau venue di sekitar titik tengah tipis, host bisa
+  memindahkan pusat pencarian ke area bernama seperti Jaksel atau Menteng.
 - **Voting live** — satu suara per peserta, bisa diganti sebelum host mengunci.
 - **Lokasi final** — tombol deep link ke Google Maps dan Waze, plus tombol bagikan.
 - **Privasi 24 jam** — room, pin, dan suara otomatis kedaluwarsa.
@@ -37,7 +39,8 @@ Implementasi ada di `src/services/midpointService.ts`.
 1. **Centroid** — hitung rata-rata koordinat semua peserta yang sudah siap.
 2. **Discovery** — cari venue bernama dalam radius **2.500 m** dari centroid lewat
    Overpass API. Kategori bisa cafe, restaurant, mall, park, atau semua. Hasil
-   di-dedupe berdasarkan nama + jarak, lalu diambil **8 venue terdekat**.
+   di-dedupe berdasarkan nama + jarak, lalu diambil **8 venue terdekat**. Pusat
+   pencarian bisa dipindah ke area bernama tanpa mengubah perhitungan fairness.
 3. **Routing** — satu request **OSRM Table API** untuk menghitung seluruh matriks
    `peserta × venue` (durasi + jarak) sekaligus.
 4. **Scoring** — setiap venue dinilai dengan:
@@ -61,6 +64,7 @@ dipakai, dan UI menandai sumber routing-nya.
 | Tile peta | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
 | Cari venue | Overpass API (4 mirror planet-wide dengan retry) |
 | Cari nama venue | Photon `https://photon.komoot.io/api/` |
+| Cari area | Overpass `place` node + Photon reverse/forward |
 | Mobil | `https://router.project-osrm.org` |
 | Sepeda | `https://routing.openstreetmap.de/routed-bike` |
 | Jalan kaki | `https://routing.openstreetmap.de/routed-foot` |
@@ -84,6 +88,36 @@ Venue manual tetap dihitung dengan rumus keadilan yang sama: waktu tempuh semua
 peserta diambil lewat OSRM (atau Haversine jika OSRM mati), lalu daftar venue
 diterbitkan ulang lewat `publish_midpoint`. Karena itu, menambah venue setelah
 ada suara akan mengosongkan suara yang sudah masuk.
+
+### Mencari di area lain
+
+Kadang titik tengah jatuh di daerah yang datanya tipis, misalnya pinggir Bekasi.
+Host bisa memindahkan **pusat pencarian** ke area bernama tanpa mengubah cara
+skor dihitung:
+
+1. Buka **Cari di area lain** dari lobby atau layar voting. Jendela ini juga
+   terbuka otomatis kalau pencarian pertama tidak menemukan venue.
+2. Pilih salah satu saran di sekitar titik tengah, atau ketik sendiri nama
+   area seperti `Jaksel`, `Menteng`, atau `Bekasi`.
+3. App mencari venue dalam radius yang sama di sekitar pusat area itu.
+4. Waktu tempuh **semua peserta asli** ke tiap venue tetap dihitung lewat OSRM,
+   lalu fairness score diurutkan seperti biasa.
+
+Yang perlu diketahui:
+
+- Area hanya pusat pencarian, bukan hasil akhir. Hasil final tetap venue
+  konkret yang bisa dibuka di Google Maps atau Waze.
+- Saran area diambil dari node `place` OpenStreetMap dan Photon reverse/forward,
+  jadi tetap tanpa API key.
+- Singkatan umum seperti `jaksel`, `jakpus`, `jakbar`, `jaktim`, `jakut`,
+  `jogja`, `sby`, dan `bdg` diterjemahkan otomatis.
+- Area dibatasi maksimal **25 km** dari titik tengah peserta supaya pencarian
+  tidak pindah ke kota lain yang jelas tidak adil. Kalau lebih jauh, pilihan
+  ditandai dan tidak bisa dipakai.
+- Area pilihan hanya disimpan di layar host, tidak masuk database. Mengganti
+  area menerbitkan ulang daftar venue lewat `publish_midpoint`, sehingga suara
+  lama otomatis dikosongkan.
+- Kalau area itu juga kosong, host masih bisa memakai **Tambah lewat pin**.
 
 ---
 
@@ -142,11 +176,12 @@ Tikum/
 │  ├─ components/
 │  │  ├─ OsmMapView.tsx     # peta OSM + marker + picker
 │  │  └─ ui/                # Button, Card, TextField, Badge, dll.
-│  ├─ features/room/        # LobbyStage, VotingStage, FinalStage, header
+│  ├─ features/room/        # LobbyStage, VotingStage, AreaPickerModal, dll.
 │  ├─ hooks/                # data, realtime, mutation, membership
 │  ├─ lib/                  # supabase, auth, query client & keys
 │  ├─ services/
 │  │  ├─ midpointService.ts # algoritma inti + deep link
+│  │  ├─ areaSearchService.ts # saran & pencarian area tanpa key
 │  │  └─ roomService.ts     # RPC & query room
 │  ├─ store/sessionStore.ts # nama & warna avatar (persisted)
 │  ├─ types/database.ts     # tipe Database + row types

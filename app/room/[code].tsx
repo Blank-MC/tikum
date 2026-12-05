@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { IconButton } from '@/components/ui/Button';
 import { MidpointProgressModal } from '@/components/ui/ProgressModal';
 import { OsmMapView } from '@/components/OsmMapView';
+import { AreaPickerModal } from '@/features/room/AreaPickerModal';
 import { FinalStage } from '@/features/room/FinalStage';
 import { LobbyStage } from '@/features/room/LobbyStage';
 import { ManualVenueModal } from '@/features/room/ManualVenueModal';
@@ -32,6 +33,10 @@ import {
 import { useRoomData } from '@/hooks/useRoomData';
 import { useRoomRealtime } from '@/hooks/useRoomRealtime';
 import { publishMidpoint } from '@/services/roomService';
+import {
+  MAX_AREA_DISTANCE_KM,
+  type AreaSuggestion,
+} from '@/services/areaSearchService';
 import { scoreManualVenue, type ScoredVenue } from '@/services/midpointService';
 import { useSessionStore } from '@/store/sessionStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -46,6 +51,15 @@ if (Platform.OS === 'android') {
 }
 
 const FALLBACK_POINT: LatLng = { lat: -6.2088, lng: 106.8456 };
+
+function isNoVenuesError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'NO_VENUES_FOUND'
+  );
+}
 
 function backOrHome() {
   if (router.canGoBack()) {
@@ -86,6 +100,8 @@ export default function RoomScreen() {
     null,
   );
   const [radiusKmInput, setRadiusKmInput] = useState('2.5');
+  const [areaModalOpen, setAreaModalOpen] = useState(false);
+  const [searchArea, setSearchArea] = useState<AreaSuggestion | null>(null);
   const [venueSearchOpen, setVenueSearchOpen] = useState(false);
   const [venuePinMode, setVenuePinMode] = useState(false);
   const [venueName, setVenueName] = useState('');
@@ -260,13 +276,26 @@ export default function RoomScreen() {
     setLocationError(null);
   };
 
-  const findMidpoint = () => {
+  const runMidpoint = (area: AreaSuggestion | null) => {
     if (!room) return;
 
     if (readyParticipants.length < 2) {
       Alert.alert(
         'Belum cukup peserta',
         'Butuh minimal 2 peserta yang sudah membagikan lokasi.',
+      );
+      return;
+    }
+
+    if (
+      area &&
+      readyCentroid &&
+      haversineKm(readyCentroid, { lat: area.lat, lng: area.lng }) >
+        MAX_AREA_DISTANCE_KM
+    ) {
+      Alert.alert(
+        'Area terlalu jauh',
+        `Pilih area maksimal ${MAX_AREA_DISTANCE_KM} km dari titik tengah peserta.`,
       );
       return;
     }
@@ -281,18 +310,60 @@ export default function RoomScreen() {
       return;
     }
 
+    setAreaModalOpen(false);
+
     midpointMutation.mutate(
       {
         category: room.category,
         travelMode: room.travel_mode,
         radiusMeters: Math.round(radiusKm * 1000),
+        searchCenter: area ? { lat: area.lat, lng: area.lng } : undefined,
       },
       {
+        onSuccess: () => {
+          setSearchArea(area);
+        },
         onError: (error) => {
+          if (isNoVenuesError(error)) {
+            setAreaModalOpen(true);
+            Alert.alert('Venue masih kosong', getErrorMessage(error));
+            return;
+          }
+
           Alert.alert('Pencarian gagal', getErrorMessage(error));
         },
       },
     );
+  };
+
+  const findMidpoint = () => {
+    runMidpoint(searchArea);
+  };
+
+  const selectSearchArea = (area: AreaSuggestion | null) => {
+    if (area && area.id === searchArea?.id) {
+      setAreaModalOpen(false);
+      return;
+    }
+
+    const run = () => runMidpoint(area);
+
+    if (votes.length > 0) {
+      Alert.alert(
+        area ? 'Ganti area pencarian?' : 'Kembali ke titik tengah?',
+        'Daftar venue akan dihitung ulang dan suara yang sudah masuk akan dikosongkan. Lanjut?',
+        [
+          { text: 'Batal', style: 'cancel' },
+          {
+            text: area ? 'Ganti area' : 'Kembali',
+            onPress: run,
+          },
+        ],
+      );
+      return;
+    }
+
+    run();
   };
 
   const addManualVenue = (input: {
@@ -668,6 +739,8 @@ export default function RoomScreen() {
             isFinding={midpointMutation.isPending}
             radiusKmInput={radiusKmInput}
             onRadiusKmInputChange={setRadiusKmInput}
+            selectedAreaLabel={searchArea?.name ?? null}
+            onOpenAreaSearch={() => setAreaModalOpen(true)}
           />
         ) : room.status === 'voting' ? (
           <VotingStage
@@ -687,6 +760,8 @@ export default function RoomScreen() {
             onOpenVenueSearch={() => setVenueSearchOpen(true)}
             onStartVenuePin={startVenuePin}
             isAddingVenue={isAddingVenue}
+            selectedAreaLabel={searchArea?.name ?? null}
+            onOpenAreaSearch={() => setAreaModalOpen(true)}
           />
         ) : (
           <FinalStage
@@ -718,6 +793,16 @@ export default function RoomScreen() {
             address: place.address,
           })
         }
+      />
+
+      <AreaPickerModal
+        visible={areaModalOpen}
+        centroid={readyCentroid ?? FALLBACK_POINT}
+        currentAreaId={searchArea?.id ?? null}
+        currentAreaLabel={searchArea?.name ?? null}
+        busy={midpointMutation.isPending || isAddingVenue}
+        onClose={() => setAreaModalOpen(false)}
+        onSelect={selectSearchArea}
       />
     </View>
   );

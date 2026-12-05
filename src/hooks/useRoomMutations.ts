@@ -17,6 +17,7 @@ import {
   type MidpointProgress,
 } from '@/services/midpointService';
 import type {
+  LatLng,
   Participant,
   Room,
   RoomCategory,
@@ -147,6 +148,7 @@ export function useRecalculateMidpointMutation(input: {
       category: RoomCategory;
       travelMode: TravelMode;
       radiusMeters: number;
+      searchCenter?: LatLng;
     }) => {
       const participants = await listParticipants(roomId);
       const ready = participants.filter(hasLocation);
@@ -156,6 +158,7 @@ export function useRecalculateMidpointMutation(input: {
         category: params.category,
         travelMode: params.travelMode,
         radiusMeters: params.radiusMeters,
+        searchCenter: params.searchCenter,
         onProgress: setProgress,
       });
 

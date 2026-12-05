@@ -46,6 +46,8 @@ interface VotingStageProps {
   onOpenVenueSearch: () => void;
   onStartVenuePin: () => void;
   isAddingVenue: boolean;
+  selectedAreaLabel: string | null;
+  onOpenAreaSearch: () => void;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -87,6 +89,8 @@ export function VotingStage({
   onOpenVenueSearch,
   onStartVenuePin,
   isAddingVenue,
+  selectedAreaLabel,
+  onOpenAreaSearch,
 }: VotingStageProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -193,6 +197,49 @@ export function VotingStage({
                 onPress={onStartVenuePin}
               />
             </View>
+          </Card>
+        </View>
+      ) : null}
+
+      {isHost ? (
+        <View className="px-5">
+          <Card
+            tone={venues.length < 3 ? 'accent' : 'quiet'}
+            className="gap-3"
+          >
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="flex-1">
+                <Text style={[{ color: colors.ink }, TYPE.subheading]}>
+                  Cari di area lain
+                </Text>
+                <Text
+                  style={[{ color: colors.muted }, TYPE.label]}
+                  className="mt-1"
+                >
+                  {selectedAreaLabel
+                    ? `Pusat pencarian: ${selectedAreaLabel}. Venue tetap dinilai dari waktu tempuh semua peserta.`
+                    : venues.length < 3
+                      ? 'Venue di sekitar titik tengah masih tipis. Pindahkan pusat pencarian ke area lain, misalnya Jaksel atau Menteng.'
+                      : 'Kalau area di sekitar titik tengah kurang cocok, pindahkan pusat pencarian tanpa mengubah skor keadilan.'}
+                </Text>
+              </View>
+              <Ionicons
+                name="navigate-outline"
+                size={20}
+                color={colors.accent}
+                style={{ marginTop: 1 }}
+              />
+            </View>
+
+            <Button
+              label={selectedAreaLabel ? 'Ganti area' : 'Pilih area'}
+              icon="map-outline"
+              variant={venues.length < 3 ? 'primary' : 'secondary'}
+              size="sm"
+              fullWidth={false}
+              disabled={isAddingVenue}
+              onPress={onOpenAreaSearch}
+            />
           </Card>
         </View>
       ) : null}
