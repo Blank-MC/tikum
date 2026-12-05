@@ -19,6 +19,7 @@ import { AreaPickerModal } from '@/features/room/AreaPickerModal';
 import { FinalStage } from '@/features/room/FinalStage';
 import { LobbyStage } from '@/features/room/LobbyStage';
 import { ManualVenueModal } from '@/features/room/ManualVenueModal';
+import { ShareRoomModal } from '@/features/room/ShareRoomModal';
 import { RoomGate } from '@/features/room/RoomGate';
 import { RoomHeader } from '@/features/room/RoomHeader';
 import { VenuePinPanel } from '@/features/room/VenuePinPanel';
@@ -102,6 +103,7 @@ export default function RoomScreen() {
   const [radiusKmInput, setRadiusKmInput] = useState('2.5');
   const [areaModalOpen, setAreaModalOpen] = useState(false);
   const [searchArea, setSearchArea] = useState<AreaSuggestion | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [venueSearchOpen, setVenueSearchOpen] = useState(false);
   const [venuePinMode, setVenuePinMode] = useState(false);
   const [venueName, setVenueName] = useState('');
@@ -639,7 +641,12 @@ export default function RoomScreen() {
 
   return (
     <View style={{ backgroundColor: colors.bg }} className="flex-1">
-      <RoomHeader room={room} fallbackCode={code} onBack={backOrHome} />
+      <RoomHeader
+        room={room}
+        fallbackCode={code}
+        onBack={backOrHome}
+        onOpenShare={() => setShareModalOpen(true)}
+      />
 
       <View style={{ height: mapHeight }} className="relative">
         <OsmMapView
@@ -803,6 +810,13 @@ export default function RoomScreen() {
         busy={midpointMutation.isPending || isAddingVenue}
         onClose={() => setAreaModalOpen(false)}
         onSelect={selectSearchArea}
+      />
+
+      <ShareRoomModal
+        visible={shareModalOpen}
+        code={room?.code ?? code}
+        title={room?.title ?? 'Room Tikum'}
+        onClose={() => setShareModalOpen(false)}
       />
     </View>
   );

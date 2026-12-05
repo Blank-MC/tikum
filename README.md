@@ -24,6 +24,10 @@ Overpass API, dan waktu tempuh memakai OSRM Table API.
 - **Pencarian per area** — kalau venue di sekitar titik tengah tipis, host bisa
   memindahkan pusat pencarian ke area bernama seperti Jaksel atau Menteng.
 - **Voting live** — satu suara per peserta, bisa diganti sebelum host mengunci.
+- **Rincian ETA** — waktu tempuh tiap peserta tampil di kartu venue (diurutkan
+  dari yang tercepat), dan jadi perbandingan lengkap di layar final.
+- **Undang lewat QR** — host membuka QR di header room; peserta scan pakai kamera
+  HP atau membuka link yang dibagikan, tanpa mengetik kode.
 - **Lokasi final** — tombol deep link ke Google Maps dan Waze, plus tombol bagikan.
 - **Privasi 24 jam** — room, pin, dan suara otomatis kedaluwarsa.
 - **Tanpa login** — Supabase Anonymous Auth; identitas cukup nama tampilan.
@@ -176,7 +180,7 @@ Tikum/
 │  ├─ components/
 │  │  ├─ OsmMapView.tsx     # peta OSM + marker + picker
 │  │  └─ ui/                # Button, Card, TextField, Badge, dll.
-│  ├─ features/room/        # LobbyStage, VotingStage, AreaPickerModal, dll.
+│  ├─ features/room/        # LobbyStage, VotingStage, AreaPickerModal, ShareRoomModal, dll.
 │  ├─ hooks/                # data, realtime, mutation, membership
 │  ├─ lib/                  # supabase, auth, query client & keys
 │  ├─ services/
@@ -721,6 +725,7 @@ Beberapa dependency sengaja dipasang langsung di root:
 - `expo-asset` — dibutuhkan `@expo/metro-config` saat membaca aset.
 - `expo-font` — peer dependency wajib `@expo/vector-icons`.
 - `react-native-worklets` — peer Reanimated 4 dan NativeWind.
+- `react-native-svg` — peer dependency `react-native-qrcode-svg` untuk QR undangan.
 
 Versi utama yang terpasang saat ini:
 
@@ -740,14 +745,16 @@ Node.js minimum: **22.13**.
 ## Checklist Uji Cepat
 
 1. Isi `.env`, jalankan `npx expo start -c`, buka di dua perangkat/emulator.
-2. Buat room di perangkat A, catat kode 6 karakter.
-3. Gabung dengan kode tersebut di perangkat B.
-4. Bagikan lokasi di kedua perangkat (GPS atau pin manual).
-5. Host menekan **Cari Titik Tengah Adil**; pastikan muncul 5 venue.
-6. Kedua perangkat memberi suara; pastikan hitungan live.
-7. Host mengunci venue; kedua perangkat pindah ke layar final.
-8. Uji tombol Google Maps, Waze, dan bagikan detail meetup.
-9. Pastikan `npm run typecheck` dan `npm run lint` bersih.
+2. Buat room di perangkat A, buka ikon QR di header, lalu scan dari perangkat B.
+   Kalau kamera tidak bisa, gabung memakai kode 6 karakter.
+3. Bagikan lokasi di kedua perangkat (GPS atau pin manual).
+4. Host menekan **Cari Titik Tengah Adil**; pastikan muncul 5 venue. Coba juga
+   ganti **Area pencarian** ke `Jaksel` atau area lain.
+5. Kedua perangkat memberi suara; pastikan hitungan live dan rincian ETA tiap
+   peserta tampil di kartu venue.
+6. Host mengunci venue; kedua perangkat pindah ke layar final.
+7. Uji tombol Google Maps, Waze, dan bagikan detail meetup.
+8. Pastikan `npm run typecheck` dan `npm run lint` bersih.
 
 ---
 

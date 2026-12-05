@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import * as Linking from 'expo-linking';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/ui/Button';
@@ -16,10 +15,12 @@ export function RoomHeader({
   room,
   fallbackCode,
   onBack,
+  onOpenShare,
 }: {
   room: Room | null;
   fallbackCode: string;
   onBack: () => void;
+  onOpenShare: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -35,14 +36,6 @@ export function RoomHeader({
     ).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
-  };
-
-  const shareRoom = async () => {
-    const link = Linking.createURL(`room/${code}`);
-    await Share.share({
-      title: `Gabung ${title} di Tikum`,
-      message: `Ayo gabung "${title}" di Tikum!\n\nKode room: ${code}\nBuka: ${link}\n\nTikum mencari titik kumpul yang paling adil buat semua.`,
-    });
   };
 
   return (
@@ -105,9 +98,9 @@ export function RoomHeader({
 
         <ThemeToggle />
         <IconButton
-          icon="share-social-outline"
-          accessibilityLabel="Bagikan room"
-          onPress={() => void shareRoom()}
+          icon="qr-code-outline"
+          accessibilityLabel="Undang lewat QR atau bagikan room"
+          onPress={onOpenShare}
         />
       </View>
     </View>

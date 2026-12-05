@@ -23,6 +23,7 @@ import { TABULAR, TYPE } from '@/theme/type';
 import type {
   Participant,
   Room,
+  TravelTimeEntry,
   VenueCandidate,
   Vote,
 } from '@/types/database';
@@ -281,6 +282,24 @@ export function VotingStage({
               ? venue.travel_times[firstParticipantId]?.distance_km
               : undefined;
 
+            const etaRows = participants
+              .map((participant) => ({
+                participant,
+                time: venue.travel_times[participant.id],
+              }))
+              .filter(
+                (
+                  row,
+                ): row is {
+                  participant: Participant;
+                  time: TravelTimeEntry;
+                } => row.time !== undefined,
+              )
+              .sort(
+                (a, b) =>
+                  a.time.duration_minutes - b.time.duration_minutes,
+              );
+
             return (
               <Pressable
                 key={venue.id}
@@ -373,26 +392,29 @@ export function VotingStage({
                       </View>
                     </View>
 
-                    <Text
-                      style={[{ color: colors.faint }, TYPE.label]}
-                      className="mt-3"
-                    >
-                      Waktu tempuh
-                    </Text>
+                    <View className="mt-3 flex-row items-center justify-between">
+                      <Text style={[{ color: colors.faint }, TYPE.label]}>
+                        Waktu tempuh
+                      </Text>
+                      <Text style={[{ color: colors.faint }, TYPE.micro]}>
+                        dari tercepat
+                      </Text>
+                    </View>
                     <View className="mt-1.5 flex-row flex-wrap gap-x-3 gap-y-1.5">
-                      {participants.map((participant) => {
-                        const time = venue.travel_times[participant.id];
-                        if (!time) return null;
+                      {etaRows.map((row, etaIndex) => {
+                        const isFastest = etaIndex === 0 && etaRows.length > 1;
 
                         return (
                           <View
-                            key={participant.id}
+                            key={row.participant.id}
                             className="flex-row items-center gap-1"
                           >
                             <View
                               className="h-1.5 w-1.5 rounded-full"
                               style={{
-                                backgroundColor: participant.avatar_color,
+                                backgroundColor: isFastest
+                                  ? colors.success
+                                  : row.participant.avatar_color,
                               }}
                             />
                             <Text
@@ -400,21 +422,26 @@ export function VotingStage({
                               className="max-w-[70px]"
                               numberOfLines={1}
                             >
-                              {participant.display_name.split(/\s+/)[0]}
+                              {row.participant.id === currentParticipant?.id
+                                ? 'Kamu'
+                                : row.participant.display_name.split(/\s+/)[0]}
                             </Text>
                             <Text
                               style={[
                                 TYPE.label,
-                                { color: colors.ink, fontWeight: '500' as const },
+                                {
+                                  color: isFastest ? colors.success : colors.ink,
+                                  fontWeight: '500' as const,
+                                },
                                 TABULAR,
                               ]}
                             >
-                              {formatDuration(time.duration_minutes)}
+                              {formatDuration(row.time.duration_minutes)}
                             </Text>
                           </View>
                         );
                       })}
-                      {Object.keys(venue.travel_times).length === 0 ? (
+                      {etaRows.length === 0 ? (
                         <Text
                           style={[{ color: colors.faint }, TYPE.label]}
                         >
