@@ -41,10 +41,11 @@ Overpass API, dan waktu tempuh memakai OSRM Table API.
 Implementasi ada di `src/services/midpointService.ts`.
 
 1. **Centroid** — hitung rata-rata koordinat semua peserta yang sudah siap.
-2. **Discovery** — cari venue bernama dalam radius **2.500 m** dari centroid lewat
-   Overpass API. Kategori bisa cafe, restaurant, mall, park, atau semua. Hasil
-   di-dedupe berdasarkan nama + jarak, lalu diambil **8 venue terdekat**. Pusat
-   pencarian bisa dipindah ke area bernama tanpa mengubah perhitungan fairness.
+2. **Discovery** — cari venue bernama di sekitar centroid lewat Overpass API.
+   Radius default **2.500 m** dan bisa diatur host dari **0,5–10 km** di lobby.
+   Kategori bisa cafe, restaurant, mall, park, atau semua. Hasil di-dedupe
+   berdasarkan nama + jarak, lalu diambil **8 venue terdekat**. Pusat pencarian
+   bisa dipindah ke area bernama tanpa mengubah perhitungan fairness.
 3. **Routing** — satu request **OSRM Table API** untuk menghitung seluruh matriks
    `peserta × venue` (durasi + jarak) sekaligus.
 4. **Scoring** — setiap venue dinilai dengan:
@@ -122,6 +123,18 @@ Yang perlu diketahui:
   area menerbitkan ulang daftar venue lewat `publish_midpoint`, sehingga suara
   lama otomatis dikosongkan.
 - Kalau area itu juga kosong, host masih bisa memakai **Tambah lewat pin**.
+
+### Bagikan room lewat QR
+
+Ikon QR di header room membuka sheet undangan. Dari situ host atau peserta bisa:
+
+- menampilkan QR yang mengarah ke `tikum://room/KODE`;
+- menyalin kode room atau link undangan;
+- membuka share sheet Android untuk mengirim link ke WhatsApp dan sejenisnya.
+
+QR dibuat di perangkat memakai `react-native-qrcode-svg`, tanpa layanan tambahan.
+Karena isinya deep link, QR hanya membuka room kalau Tikum sudah terpasang di HP
+tujuan. Kalau belum, peserta tetap bisa memasukkan kode 6 karakter secara manual.
 
 ---
 
@@ -394,8 +407,9 @@ Profil build ada di `eas.json`:
 
 Sebelum upload, siapkan:
 
-1. **Ikon dan splash** — ganti placeholder Expo. Tambahkan `icon` dan
-   `android.adaptiveIcon.foregroundImage` di `app.json`.
+1. **Ikon dan splash** — sudah dikonfigurasi di `app.json`; asetnya ada di
+   `assets/images/`. Kalau logo berubah, jalankan `npm run brand:assets` untuk
+   meregenerasi icon, adaptive icon, splash, dan mark.
 2. **Peta tanpa key** — tidak perlu Google Maps SDK key. Peta memakai Leaflet +
    tile OpenStreetMap di dalam WebView, termasuk di APK/AAB produksi. Yang perlu
    dipastikan hanya koneksi internet dan atribusi OSM.
@@ -418,7 +432,8 @@ Alur yang disarankan: **internal testing** dulu → **closed testing** → baru
 memerlukan akun Apple Developer ($99/tahun).
 
 Untuk App Store / Play Store, lengkapi juga metadata di `app.json` sebelum
-submit. Placeholder ikon bawaan Expo dapat diganti kapan saja.
+submit. Ikon dan splash Tikum sudah memakai aset brand sendiri, bukan placeholder
+Expo; kalau berubah, regenerasi lewat `npm run brand:assets`.
 
 ---
 
@@ -692,6 +707,11 @@ mirror tile OSM lain. Tidak ada Google Maps SDK key yang perlu dipasang.
 **Pencarian venue gagal / lambat**
 Overpass publik sedang sibuk. Coba lagi beberapa saat, pilih kategori yang lebih
 spesifik, atau pasang mirror/instance sendiri.
+
+**QR tidak membuka room**
+Pastikan Tikum sudah terpasang di perangkat yang memindai. Kamera bawaan Android
+biasanya menampilkan link `tikum://...`; ketuk link itu. Kalau aplikasi kamera
+tidak mendukung custom scheme, ketik kode 6 karakter secara manual.
 
 **Realtime tidak update**
 Pastikan keempat tabel ada di publication `supabase_realtime` dan RLS tidak
