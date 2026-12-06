@@ -36,6 +36,43 @@ Overpass API, dan waktu tempuh memakai OSRM Table API.
 
 ---
 
+## Cara Pakai
+
+### Yang membuat room (host)
+
+1. Buka Tikum, isi nama tampilan, lalu pilih **Buat room**. Tentukan judul,
+   kategori venue, dan mode perjalanan.
+2. Bagikan room lewat ikon **QR** di header, atau salin kode 6 karakternya.
+3. Tunggu minimal **2 peserta** membagikan lokasi. Host juga harus membagikan
+   lokasi sendiri.
+4. Di lobby, atur **radius** (0,5–10 km) dan, kalau perlu, **area pencarian**.
+   Lalu tekan **Cari titik tengah**.
+5. Setelah venue muncul, peserta memberi suara. Host bisa menambah venue lain
+   lewat **Cari venue** atau **Lewat pin**.
+6. Tekan **Kunci lokasi final** pada venue pemenang. Detail meetup siap
+   dibagikan ke Google Maps atau Waze.
+
+### Yang ikut (peserta)
+
+1. Scan QR dari HP host, buka link undangan, atau masukkan kode 6 karakter.
+2. Isi nama tampilan. Tidak perlu daftar akun.
+3. Pilih **Gunakan GPS** atau **Pin manual**, lalu pastikan status berubah jadi
+   **Siap**.
+4. Setelah host menemukan venue, pilih satu venue. Suara bisa diganti sebelum
+   host mengunci.
+5. Di layar final, buka **Google Maps** atau **Waze** untuk berangkat.
+
+### Catatan pemakaian
+
+- Satu perangkat = satu peserta. Nama bisa diubah dengan join ulang memakai kode
+  yang sama.
+- Host harus tetap membuka app saat mencari venue; proses Overpass + OSRM bisa
+  memakan beberapa detik.
+- Kalau venue kosong, ganti area pencarian atau tambahkan venue lewat pin.
+- Room, lokasi, dan suara otomatis hilang setelah **24 jam**.
+
+---
+
 ## Cara Kerja Fair-Time Midpoint
 
 Implementasi ada di `src/services/midpointService.ts`.
